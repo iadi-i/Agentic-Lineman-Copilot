@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Responses & penalties · Bidyut Rakshak</title>
+  <link rel="icon" type="image/svg+xml" href="img/logo.svg">
+  <meta name="color-scheme" content="dark light">
+  <script>document.documentElement.dataset.theme = (function () { try { return localStorage.getItem("theme") } catch (e) {} })() || "dark"</script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main class="container stack">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Supervisor</div>
+      <h1>Responses & penalties</h1>
+      <p>Every work order must be accepted. Unanswered alerts become a ticket (Accept or Give reason); you verify reasons,
+        set pay deductions for refused penalty tickets, and assign the job yourself after <b id="max-declines">3</b> linemen decline.</p>
+    </div>
+  </div>
+
+  <div class="card small" id="rules">
+    <div class="card-title">How it works</div>
+    <ol class="steps" style="margin:0">
+      <li><b>Alert</b>: the nearest lineman gets the work order with an <b>✅ Accept</b> button.</li>
+      <li><b>Normal ticket</b>: not accepted within <b class="answer-time">5 min</b> → he must <b>Accept</b> or <b>Give reason</b>. No answer → it comes to you as “No response”.</li>
+      <li><b>You verify the reason</b>: accepted → no penalty, next lineman. Rejected → <b>Penalty ticket</b> to the same lineman.</li>
+      <li><b>Penalty ticket</b>: Accept, or Reject (or no answer within <b class="answer-time">5 min</b>) → you deduct <b id="pen-range">5–10%</b> of pay and he gets a text on Telegram.</li>
+      <li>The job then goes to the next nearest free lineman. After <b class="max-declines">3</b> declines you assign someone personally (he cannot decline).</li>
+    </ol>
+  </div>
+
+  <section class="stack">
+    <h2 style="margin:0">Needs your decision</h2>
+    <div id="decisions" class="stack"><div class="dim" id="decisions-loading">Loading…</div></div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">Waiting for the lineman to accept</div>
+    <div id="waiting"><div class="dim">Loading…</div></div>
+    <p class="tiny dim" style="margin-bottom:0">If the lineman answers by phone instead of Telegram, record his answer here.</p>
+  </section>
+
+  <section class="card flush">
+    <div class="card-title" style="padding:16px 16px 0">Penalty history</div>
+    <table style="min-width:640px">
+      <thead><tr><th>When</th><th>Lineman</th><th>Work order</th><th>Deduction</th><th>Note</th><th>Telegram</th></tr></thead>
+      <tbody id="penalties"><tr><td colspan="6" class="dim" style="text-align:center;padding:20px">Loading…</td></tr></tbody>
+    </table>
+  </section>
+</main>
+<script type="module" src="js/responses.js"></script>
+</body>
+</html>

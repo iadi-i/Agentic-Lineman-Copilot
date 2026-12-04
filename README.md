@@ -4,7 +4,9 @@
 
 The sensors predict a failure. Five agents plan the fix and brief the nearest lineman in Odia or Hindi on a **real Telegram bot**. The lineman sends a repair photo back to the bot, and a **human reviewer** approves, rejects or escalates it on the website.
 
-> Load current and oil temperature replay **real transformer data** from the public [ETT dataset](https://github.com/zhouhaoyi/ETDataset) (2 real transformers, 15-minute readings, 2016-2018, CC BY 4.0; see `backend/app/real_data.py`, turn off with `REAL_DATA=false`). DGA and PD readings are simulated. The model uses rules or synthetic data and is ready for real data. A human reviews every repair photo.
+> Load current and oil temperature replay **real transformer data** from the public [ETT dataset](https://github.com/zhouhaoyi/ETDataset) (2 real transformers, 15-minute readings, 2016-2018, CC BY 4.0; see `backend/app/real_data.py`, turn off with `REAL_DATA=false`). Gases (H2, CH4, C2H4, C2H2) and moisture replay real hourly online-monitor readings from healthy UK power-station transformers ([Lewis et al. 2022, Zenodo](https://zenodo.org/records/5796243), CC BY 4.0). Partial discharge is simulated; faults are injected for the demo.
+>
+> **Live weather watch:** every 15 minutes the backend checks the next 48 h of forecast at every transformer ([Open-Meteo](https://open-meteo.com), free, no key; backup: [MET Norway](https://api.met.no), CC BY 4.0). The dashboard shows live weather for five places in Khordha district. Cyclone-force gusts (≥ 89 km/h), storms (≥ 62 km/h or thunderstorms) and heavy rain (≥ 15 mm/h or ≥ 64.5 mm/24 h) trigger a Telegram warning, in Odia / Hindi / English, to the linemen based within 30 km of the affected transformers (`backend/app/weather.py`, turn off with `WEATHER_ALERTS=false`). The dashboard's "Test cyclone alert" button runs a demo alert marked TEST. The model uses rules or synthetic data and is ready for real data. A human reviews every repair photo.
 
 **Stack:** Python FastAPI backend · **Supabase** (Postgres database + Storage for photos) · plain **HTML, CSS and JavaScript** frontend (no build step) · Telegram Bot API (long polling).
 
@@ -15,7 +17,7 @@ One web service does everything: it serves the website, the REST API, the Telegr
 ## Project layout
 
 ```
-render.yaml                  one-click deploy to Render
+../render.yaml               one-click deploy to Render (repo root, rootDir = this folder)
 backend/
   app/
     main.py                  FastAPI app: /api, /photos, and the website at /
@@ -172,6 +174,18 @@ You can also show:
 
 Ticket lifecycle: `assigned` (lineman not on Telegram yet) → `awaiting_photo` → `pending_review` → `closed`, `retake` (back to waiting for a photo) or `escalated`.
 
+## Response & penalty flow
+
+Every work order must be **accepted** before a repair photo counts (`backend/app/escalation.py`, page **Responses & penalties**).
+
+1. **Alert**: the nearest linked lineman gets the work order on Telegram with a ✅ *Accept* button.
+2. **Normal ticket**: not accepted within `RESPONSE_TIMEOUT_SECONDS` (default 300) → a ticket with ✅ *Accept* / 📝 *Give reason*. No answer → goes to the supervisor as "No response".
+3. **Supervisor verifies the reason**: accepted → no penalty, next lineman; rejected → **penalty ticket** (✅ *Accept* / ❌ *Reject*).
+4. Penalty ticket rejected or unanswered → the supervisor sets a **5–10 %** pay deduction; the lineman gets a Telegram text.
+5. The job goes to the next nearest free lineman. After `MAX_DECLINES` (default 3) declines the supervisor assigns someone personally (cannot be declined).
+
+API: `POST /api/tickets/{id}/respond` (record the lineman's answer from the website), `/reason-review`, `/penalty`, `/assign`; `GET /api/tickets/{id}/candidates`, `/api/penalties`. Statuses: `awaiting_response`, `reason_review`, `penalty_review`, `supervisor_assign`.
+
 ## Where teammates plug things in
 
 | To add | Edit | Keep this contract |
@@ -180,6 +194,15 @@ Ticket lifecycle: `assigned` (lineman not on Telegram yet) → `awaiting_photo` 
 | Trained ML model | `backend/app/risk.py → evaluate()` | return `risk_score, likely_fault, status, reasons, failure_prob_30d` |
 | LLM agents | `backend/app/agents.py → _llm_hook()`, `messages.build_work_message()` | same dict in, dict out |
 | Vision model | `backend/app/vision.py → precheck()` | return `label, confidence, model, notes` |
+
+## Admin login
+
+The whole site requires an admin login: any address redirects to `/admin-login.html` until a
+pre-approved administrator signs in. They then get the admin console at
+`/admin/dashboard` (fleet risk, 30-day failure probability, fault detection, weather, sensors,
+activity and a security audit log). There is no sign-up: create admins with
+`backend/scripts/create_admin.py`. Details, environment variables and the security model are in
+[docs/ADMIN_LOGIN.md](docs/ADMIN_LOGIN.md).
 
 ## Security notes
 

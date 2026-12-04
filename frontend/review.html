@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Photo review · Bidyut Rakshak</title>
+  <link rel="icon" type="image/svg+xml" href="img/logo.svg">
+  <meta name="color-scheme" content="dark light">
+  <script>document.documentElement.dataset.theme = (function () { try { return localStorage.getItem("theme") } catch (e) {} })() || "dark"</script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main class="container">
+  <!-- Queue -->
+  <div class="stack" id="queue-view">
+    <div class="spread">
+      <div><div class="eyebrow">Human approval</div><h1>Review queue</h1><p class="small muted" style="margin:6px 0 0">Repair photos from linemen. A human makes every final decision. Updates every 3 s.</p></div>
+    </div>
+    <div id="pending" class="stack"><div class="dim" id="pending-loading">Loading…</div></div>
+    <div class="card hidden" id="waiting-card">
+      <div class="card-title">Waiting for lineman's photo</div>
+      <div id="waiting"></div>
+      <p class="tiny dim" style="margin-bottom:0">Use “Upload photo” if the field team cannot send the image through Telegram.</p>
+    </div>
+  </div>
+</main>
+<script type="module" src="js/review.js"></script>
+</body>
+</html>
