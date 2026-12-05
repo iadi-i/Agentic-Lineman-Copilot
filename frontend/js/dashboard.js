@@ -1,4 +1,4 @@
-import { $, api, badge, countUp, esc, fix, initShell, onStats, poll, riskBar, toast, weatherBanner, districtWeather } from './common.js'
+import { $, api, backupBadge, badge, countUp, esc, fix, initShell, onStats, poll, riskBar, toast, weatherBanner, districtWeather } from './common.js'
 
 initShell('dashboard.html')
 
@@ -7,7 +7,7 @@ onStats((s) => {
   countUp($('#s-critical'), s.critical)
   $('#s-watch').textContent = `${s.watch} on watch`
   countUp($('#s-open'), s.open_tickets)
-  $('#s-pending').textContent = `${s.pending_review} waiting for review`
+  $('#s-pending').textContent = `${s.pending_review} waiting for review` + (s.backup_pending ? ` · ${s.backup_pending} backup request${s.backup_pending > 1 ? 's' : ''}` : '')
   countUp($('#s-closed'), s.closed_today)
 })
 
@@ -23,7 +23,7 @@ poll(async () => {
       <td class="num ${t.load_current > t.rated_current ? 'amber' : ''}">${fix(t.load_current, 0)} A <span class="dim">/ ${fix(t.rated_current, 0)}</span></td>
       <td>${riskBar(t.risk_score)}</td>
       <td style="color:var(--text-2)">${t.likely_fault === 'None' ? '—' : esc(t.likely_fault)}</td>
-      <td>${badge(t.status)}</td>
+      <td>${badge(t.status)} ${backupBadge(t.backup_state)}</td>
     </tr>`).join('')
 })
 

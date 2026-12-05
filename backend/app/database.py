@@ -123,6 +123,36 @@ CREATE TABLE IF NOT EXISTS penalties (
     telegram_sent INTEGER DEFAULT 0,
     created_at TEXT
 );
+CREATE TABLE IF NOT EXISTS backup_requests (
+    id {PK_AUTO},
+    ticket_id INTEGER NOT NULL REFERENCES tickets(id),
+    requested_by_lineman_id INTEGER NOT NULL REFERENCES linemen(id),
+    requested_count INTEGER NOT NULL,
+    approved_count INTEGER,
+    dispatched_count INTEGER NOT NULL DEFAULT 0,
+    reason TEXT,
+    photo_path TEXT,
+    voice_file_id TEXT,
+    status TEXT NOT NULL DEFAULT 'pending',
+    tools_original TEXT,
+    tools_final TEXT,
+    supervisor_note TEXT,
+    created_at TEXT,
+    decided_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_backup_ticket ON backup_requests(ticket_id);
+CREATE INDEX IF NOT EXISTS idx_backup_status ON backup_requests(status);
+CREATE TABLE IF NOT EXISTS ticket_crew (
+    id {PK_AUTO},
+    ticket_id INTEGER NOT NULL REFERENCES tickets(id),
+    lineman_id INTEGER NOT NULL REFERENCES linemen(id),
+    role TEXT NOT NULL DEFAULT 'backup' CHECK (role IN ('primary','backup')),
+    status TEXT NOT NULL DEFAULT 'assigned',
+    backup_request_id INTEGER,
+    telegram_sent INTEGER DEFAULT 0,
+    created_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_crew_ticket ON ticket_crew(ticket_id);
 CREATE TABLE IF NOT EXISTS portal_users (
     id {PK_AUTO},
     email TEXT NOT NULL UNIQUE,
@@ -154,7 +184,7 @@ CREATE TABLE IF NOT EXISTS admin_audit_log (
 # portal_users / admin_sessions / admin_audit_log: admin login (see admin_auth.py). Roles are only
 # changed server-side (scripts/create_admin.py or SQL); no API can change a role.
 TABLES = ("transformers", "linemen", "tickets", "ticket_events", "agent_log",
-          "ticket_attempts", "penalties", "portal_users", "admin_sessions", "admin_audit_log")
+          "ticket_attempts", "penalties", "backup_requests", "ticket_crew", "portal_users", "admin_sessions", "admin_audit_log")
 AUTH_TABLES = ("portal_users", "admin_sessions", "admin_audit_log")
 
 # Response / penalty flow (see escalation.py):
@@ -311,6 +341,20 @@ def open_ticket_ids_by_transformer() -> dict[str, int]:
     rows = query_all(f"SELECT transformer_id, MAX(id) AS id FROM tickets WHERE status IN ({marks}) "
                      "GROUP BY transformer_id", OPEN_TICKET_STATUSES)
     return {r["transformer_id"]: r["id"] for r in rows}
+
+
+# "Need more linemen" requests (backup.py). Ticket statuses stay unchanged; these are the
+# request's own states. 'partially_fulfilled' stays open until the rest are found or it is closed.
+BACKUP_STATUSES = ("pending", "approved", "modified", "rejected", "cancelled", "fulfilled", "partially_fulfilled")
+BACKUP_OPEN_STATUSES = ("pending", "partially_fulfilled")
+
+
+def backup_state_by_ticket() -> dict[int, str]:
+    """ticket id -> status of its open backup request ('pending' or 'partially_fulfilled')."""
+    marks = ",".join("?" * len(BACKUP_OPEN_STATUSES))
+    rows = query_all(f"SELECT ticket_id, status FROM backup_requests WHERE status IN ({marks}) ORDER BY id",
+                     BACKUP_OPEN_STATUSES)
+    return {r["ticket_id"]: r["status"] for r in rows}
 
 
 def lookup_maps() -> tuple[dict, dict]:

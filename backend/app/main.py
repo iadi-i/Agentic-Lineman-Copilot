@@ -18,7 +18,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import admin_auth, database, escalation, seed, simulator, storage, telegram_bot, weather
 from .config import CORS_ORIGINS, FRONTEND_DIR, PHOTOS_DIR, REVIEW_PIN_REQUIRED, REVIEWER_PIN, validate_runtime_config
-from .routes import admin, system, tickets, transformers, weather as weather_routes
+from .routes import admin, backup as backup_routes, system, tickets, transformers, weather as weather_routes
 
 # Windows consoles default to cp1252; log lines may contain Odia/Hindi or symbols.
 for _stream in (sys.stdout, sys.stderr):
@@ -129,6 +129,7 @@ app.include_router(admin.api)
 app.include_router(admin.pages)
 app.include_router(transformers.router)
 app.include_router(tickets.router)
+app.include_router(backup_routes.router)
 app.include_router(weather_routes.router)
 app.include_router(system.router)
 

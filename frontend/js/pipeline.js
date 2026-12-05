@@ -11,7 +11,7 @@ const AGENTS = [
 ]
 const AGENT_COLORS = {
   'Risk Agent': 'var(--red)', 'Planner Agent': 'var(--violet)', 'Work-Order Agent': 'var(--amber)', 'Messaging Agent': 'var(--sky)',
-  'Verification Agent': 'var(--green)', Reviewer: 'var(--accent)', Simulator: 'var(--muted)', Telegram: 'var(--sky)',
+  'Verification Agent': 'var(--green)', Reviewer: 'var(--accent)', 'Field request': 'var(--orange)', Simulator: 'var(--muted)', Telegram: 'var(--sky)',
 }
 
 // Flow boxes

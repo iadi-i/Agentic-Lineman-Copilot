@@ -623,3 +623,19 @@ td.dim[colspan], .dim#pending-loading { background: linear-gradient(90deg, trans
 .wx-temp { font-size: 1.5rem; font-weight: 700; color: var(--text); }
 .wx-temp span { font-size: 1.3rem; }
 #weather:empty { display: none; }
+
+/* ---- Backup requests ("Need more linemen") */
+.b-violet { --c: #a78bfa; }
+.backup-card { display: grid; grid-template-columns: 2fr 3fr; gap: 20px; }
+@media (max-width: 900px) { .backup-card { grid-template-columns: 1fr; } }
+.backup-photo { width: 100%; max-height: 220px; object-fit: cover; border-radius: 10px; cursor: zoom-in; border: 1px solid var(--line); }
+.tools-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 600px) { .tools-cols { grid-template-columns: 1fr; } }
+.tool-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.tool-list li { display: flex; align-items: center; gap: 6px; font-size: .84rem; padding: 4px 8px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); }
+.tool-list li.added { border-color: color-mix(in srgb, var(--green) 55%, transparent); }
+.tool-list li.removed { text-decoration: line-through; color: var(--dim); }
+.tool-list li button { margin-left: auto; background: none; border: 0; color: var(--dim); cursor: pointer; font-size: .9rem; padding: 0 2px; }
+.tool-list li button:hover { color: var(--red); }
+.stepper { display: inline-flex; align-items: center; gap: 6px; }
+.stepper input { width: 64px; text-align: center; }

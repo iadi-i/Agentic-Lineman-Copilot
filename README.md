@@ -151,6 +151,16 @@ You can also show:
 - **Escalate.** The lineman is told an engineer will review it.
 - **No Telegram?** In *Review queue → Waiting for lineman's photo*, click **📤 Simulate photo** and upload a JPG or PNG.
 
+**Backup request ("Need more linemen")**, about 1 minute. Link a second phone as lineman 2 (`/start 2`) so someone is free to be sent:
+
+1. After step 4, tap **✅ Accept** on the phone. The reply now has a **👷 Need more linemen** button (or send `/morehelp`).
+2. Tap it, choose **2**, type a short reason (or send a voice note, or tap *Skip*), then send one photo of the site or tap *Send without photo*. The bot answers *"Request sent. A supervisor will review it."* in the lineman's language.
+3. On the site, **Photo review → Backup requests** shows the card: transformer, fault, risk, reason (with the voice note player), photo, the number asked for, and how long it has waited. The ticket shows **👷 Backup requested** on *Tickets* and *Dashboard*.
+4. Change the number with **− / +**, remove a tool and add one (e.g. *Rope and pulley block*). The original list stays on the left. Click **✓ Approve with changes**.
+5. The free lineman's phone gets the backup job in **his** language (location link, fault, final tools, who the lead is). The lead lineman gets *"N more linemen are on the way: names"*.
+6. If fewer linemen are free than you approved, the card stays as **partially fulfilled**: use **↻ Look again for free linemen** later, or **Close request**.
+7. Try **✕ Reject** with a note: the lineman is told to continue with his crew, plus your note.
+
 ---
 
 ## REST API
@@ -167,6 +177,11 @@ You can also show:
 | POST | `/api/tickets/{id}/review` 🔒 | `{"decision": "approve" \| "reject" \| "escalate", "note": ""}` |
 | POST | `/api/tickets/{id}/simulate-photo` 🔒 | multipart `file`, acts as if the lineman sent it |
 | POST | `/api/tickets/{id}/resend` 🔒 | retry Telegram delivery |
+| POST | `/api/tickets/{id}/backup-requests` | `{"lineman_id": 1, "count": 2, "reason": ""}` (same checks as the bot) |
+| GET | `/api/backup-requests?status=pending` | comma-separated statuses; also `ticket_id=` |
+| POST | `/api/backup-requests/{id}/decision` 🔒 | `{"decision": "approve" \| "reject", "approved_count": 3, "tools_final": [...], "note": ""}` |
+| POST | `/api/backup-requests/{id}/cancel` | `{"lineman_id": 1}` (only while pending) |
+| POST | `/api/backup-requests/{id}/dispatch` 🔒, `/close` 🔒 | partially fulfilled: look again for free linemen / stop looking |
 | GET | `/api/linemen`, `/api/agent-log`, `/api/queue`, `/api/stats` | |
 | POST | `/api/auth/verify` | `{"pin": "..."}` |
 
@@ -185,6 +200,15 @@ Every work order must be **accepted** before a repair photo counts (`backend/app
 5. The job goes to the next nearest free lineman. After `MAX_DECLINES` (default 3) declines the supervisor assigns someone personally (cannot be declined).
 
 API: `POST /api/tickets/{id}/respond` (record the lineman's answer from the website), `/reason-review`, `/penalty`, `/assign`; `GET /api/tickets/{id}/candidates`, `/api/penalties`. Statuses: `awaiting_response`, `reason_review`, `penalty_review`, `supervisor_assign`.
+
+## Backup requests ("Need more linemen")
+
+A lineman who finds the job is too big for one person can ask for more linemen from Telegram (`backend/app/backup.py`).
+
+- **Telegram:** after he accepts a work order, the reply has a **👷 Need more linemen** button; `/morehelp` does the same. He picks how many (1 to `BACKUP_MAX_COUNT`, default 5), gives a short reason (text or voice, can be skipped) and optionally one site photo. Only the ticket's own lineman can ask, only on an accepted, open job. One pending request per ticket; he can cancel it until the supervisor decides. Closed or escalated tickets are refused politely.
+- **Supervisor (Photo review → Backup requests):** approve as requested, approve with a different number, edit the tools and spares for the bigger crew (original list shown next to the edited one), or reject with a note that is sent to the lineman. The decision is final. Tickets and the Dashboard show **👷 Backup requested** while a request waits.
+- **Dispatch (agents):** the Planner Agent picks the nearest free linemen by base location (not the requester, not the current crew, not anyone already on a job). The Messaging Agent sends each one the job in his language: location, fault, final tools, and who the lead lineman is. The lead lineman is told who is coming. If not enough linemen are free, the request stays **partially fulfilled** and the supervisor can look again or close it.
+- **Data:** `backup_requests` (status `pending`, `approved`, `modified`, `rejected`, `cancelled`, `fulfilled`, `partially_fulfilled`) and `ticket_crew` (`role` = `primary` or `backup`). Both are created on start-up, with Row Level Security on Supabase. Ticket statuses do not change. Each step is logged in `ticket_events` (`backup_requested`, `backup_approved` / `backup_modified`, `backup_rejected`, `backup_cancelled`, `backup_dispatched`, `backup_short`) and in the agent log. A voice-note reason stays on Telegram and the backend streams it to the review page (`GET /api/backup-requests/{id}/voice`), so the bot token never reaches the browser.
 
 ## Where teammates plug things in
 

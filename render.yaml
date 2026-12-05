@@ -39,3 +39,5 @@ services:
         value: "300"
       - key: MAX_DECLINES
         value: "3"
+      - key: BACKUP_MAX_COUNT
+        value: "5"

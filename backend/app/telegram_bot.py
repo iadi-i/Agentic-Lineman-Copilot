@@ -273,6 +273,9 @@ def _handle_callback(cq: dict) -> None:
         if msg_id:
             _call("editMessageReplyMarkup", chat_id=chat_id, message_id=msg_id, reply_markup={"inline_keyboard": []})
 
+    if action.startswith("bk"):
+        _handle_backup_callback(chat_id, msg_id, lineman, action, tid, level)
+        return
     try:
         if action == "acc":
             escalation.accept(tid, lineman["id"], level, source="telegram")
@@ -308,7 +311,7 @@ def _handle_reason_text(chat_id: int, text: str) -> None:
 def _handle_tickets(chat_id: int) -> None:
     """/tickets: show every open work order again, with the buttons that fit its current step.
     Work orders sent before the response flow existed (no buttons) are put into it here."""
-    from . import agents, escalation
+    from . import agents, backup, escalation
     lineman = _lineman_by_chat(chat_id)
     if not lineman:
         send_message(chat_id, "Please press Start (/start) first so I know who you are.")
@@ -335,13 +338,186 @@ def _handle_tickets(chat_id: int) -> None:
             escalation.on_delivered(t["id"])
             send_message(chat_id, f"🔧 {wo} ({t['priority']})\n\n{t['message_text'] or ''}", escalation.keyboard(t["id"], 0))
         elif t["status"] in ("awaiting_photo", "retake"):
-            send_message(chat_id, messages.reply("ticket_send_photo", lang, wo=wo))
+            send_message(chat_id, messages.reply("ticket_send_photo", lang, wo=wo), backup.button(t["id"]))
         else:                                                      # pending_review, reason_review, penalty_review, ...
             send_message(chat_id, messages.reply("ticket_waiting", lang, wo=wo))
 
 
+# ------------------------------------------------- "Need more linemen" dialog (backup.py)
+BACKUP_WAIT_SECONDS = 900
+_pending_backup: dict[int, dict] = {}   # chat_id -> {tid, count, step ('reason' | 'photo'), reason, at}
+
+
+def _backup_refused(chat_id: int, lang: str, e: Exception, ticket: dict | None = None) -> None:
+    from . import backup
+    if isinstance(e, backup.AlreadyPending):
+        say(chat_id, "backup_already", lang, backup.cancel_keyboard(e.request["id"]),
+            n=e.request["requested_count"], wo=(ticket or {}).get("wo_number", ""))
+    else:
+        say(chat_id, getattr(e, "key", "not_active"), lang, wo=(ticket or {}).get("wo_number", ""))
+
+
+def _backup_start(chat_id: int, lineman: dict, tid: int) -> None:
+    """Ask 'how many more?' for ticket `tid` after checking he may ask for backup on it."""
+    from . import backup
+    lang = messages.lang_of(lineman)
+    t = db.query_one("SELECT * FROM tickets WHERE id = ?", (tid,))
+    if not t:
+        say(chat_id, "not_active", lang)
+        return
+    try:
+        backup.check_can_request(t, lineman["id"])
+        pending = backup.pending_for(tid)
+        if pending:
+            raise backup.AlreadyPending(pending)
+    except backup.BackupError as e:
+        _pending_backup.pop(chat_id, None)
+        _backup_refused(chat_id, lang, e, t)
+        return
+    _pending_backup.pop(chat_id, None)
+    send_message(chat_id, messages.reply("backup_ask_count", lang, wo=t["wo_number"]), backup.count_keyboard(tid))
+
+
+def _handle_morehelp(chat_id: int) -> None:
+    """/morehelp: the lineman's accepted jobs; one -> straight to 'how many', several -> pick the job."""
+    from . import backup
+    lineman = _lineman_by_chat(chat_id)
+    if not lineman:
+        send_message(chat_id, "Please press Start (/start) first so I know who you are.")
+        return
+    lang = messages.lang_of(lineman)
+    active = backup.active_tickets_for(lineman["id"])
+    if len(active) == 1:
+        _backup_start(chat_id, lineman, active[0]["id"])
+    elif active:
+        rows = [[{"text": f"👷 {t['wo_number']} · {t['transformer_id']}", "callback_data": f"bkp:{t['id']}:0"}] for t in active]
+        send_message(chat_id, messages.reply("backup_choose_ticket", lang), {"inline_keyboard": rows})
+    else:
+        waiting = db.query_one("SELECT * FROM tickets WHERE lineman_id = ? AND status = 'awaiting_response'"
+                               " ORDER BY id DESC LIMIT 1", (lineman["id"],))
+        if waiting:
+            from . import escalation
+            say(chat_id, "backup_accept_first", lang, escalation.keyboard(waiting["id"], waiting["notice_level"] or 0),
+                wo=waiting["wo_number"])
+        else:
+            say(chat_id, "backup_no_ticket", lang)
+
+
+def _backup_submit(chat_id: int, lineman: dict, photo_path: str | None = None) -> None:
+    from . import backup
+    st = _pending_backup.pop(chat_id, None)
+    lang = messages.lang_of(lineman)
+    if not st:
+        say(chat_id, "not_active", lang)
+        return
+    t = db.query_one("SELECT * FROM tickets WHERE id = ?", (st["tid"],)) or {}
+    try:
+        r = backup.create_request(st["tid"], lineman["id"], st["count"], st.get("reason", ""), photo_path, "telegram",
+                                  st.get("voice"))
+    except backup.BackupError as e:
+        _backup_refused(chat_id, lang, e, t)
+        return
+    say(chat_id, "backup_sent", lang, backup.cancel_keyboard(r["id"]), wo=t.get("wo_number", ""), n=r["requested_count"])
+
+
+def _handle_backup_callback(chat_id: int, msg_id: int | None, lineman: dict, action: str, tid: int, n: int) -> None:
+    from . import backup
+    lang = messages.lang_of(lineman)
+
+    def drop_buttons():
+        if msg_id:
+            _call("editMessageReplyMarkup", chat_id=chat_id, message_id=msg_id, reply_markup={"inline_keyboard": []})
+
+    st = _pending_backup.get(chat_id)
+    if action == "bkp":                                   # "Need more linemen" on a work order
+        _backup_start(chat_id, lineman, tid)
+    elif action == "bkn":                                 # picked how many
+        drop_buttons()
+        t = db.query_one("SELECT * FROM tickets WHERE id = ?", (tid,))
+        try:
+            if not t or not 1 <= n <= backup.BACKUP_MAX_COUNT:
+                raise backup.BackupError("bad count")
+            backup.check_can_request(t, lineman["id"])
+        except backup.BackupError as e:
+            _backup_refused(chat_id, lang, e, t)
+            return
+        _pending_backup[chat_id] = {"tid": tid, "count": n, "step": "reason", "reason": "", "at": time.time()}
+        say(chat_id, "backup_ask_reason", lang, backup.skip_keyboard(tid, "reason"), n=n)
+    elif action in ("bks", "bkf", "bkq"):
+        drop_buttons()
+        if not st or st["tid"] != tid:
+            say(chat_id, "not_active", lang)
+        elif action == "bkq":                             # abandoned before sending
+            _pending_backup.pop(chat_id, None)
+            t = db.query_one("SELECT wo_number FROM tickets WHERE id = ?", (tid,)) or {}
+            say(chat_id, "backup_cancelled", lang, wo=t.get("wo_number", ""))
+        elif action == "bks":                             # no reason; ask for the photo
+            st["step"] = "photo"
+            say(chat_id, "backup_ask_photo", lang, backup.skip_keyboard(tid, "photo"))
+        else:                                             # send without a photo
+            _backup_submit(chat_id, lineman)
+    elif action == "bkx":                                 # cancel a sent request (tid is the request id here)
+        try:
+            backup.cancel(tid, lineman["id"])             # tells him "cancelled"
+            drop_buttons()
+        except (backup.BackupError, backup.NotFound):
+            drop_buttons()
+            say(chat_id, "not_active", lang)
+
+
+def _handle_backup_message(chat_id: int, msg: dict, text: str) -> None:
+    """Text / voice (the reason) or a photo (the site picture) while the backup dialog is open."""
+    from . import agents, backup, storage
+    import uuid
+    lineman = _lineman_by_chat(chat_id)
+    st = _pending_backup.get(chat_id)
+    if not lineman or not st:
+        _pending_backup.pop(chat_id, None)
+        return
+    lang = messages.lang_of(lineman)
+    if time.time() - st["at"] > BACKUP_WAIT_SECONDS:
+        _pending_backup.pop(chat_id, None)
+        say(chat_id, "not_active", lang)
+        return
+    is_photo = msg.get("photo") or msg.get("document", {}).get("mime_type", "").startswith("image/")
+    if is_photo:
+        file_id = (max(msg["photo"], key=lambda p: p.get("file_size") or 0)["file_id"] if msg.get("photo")
+                   else msg["document"]["file_id"])
+        if msg.get("caption") and not st.get("reason"):
+            st["reason"] = msg["caption"].strip()[:500]
+        content = download_file(file_id)
+        path = None
+        try:
+            if not content:
+                raise ValueError("download failed")
+            if len(content) > agents.MAX_PHOTO_BYTES:
+                raise ValueError("too large")
+            ext = agents._image_ext(content)
+            path = f"backup_{st['tid']}_{uuid.uuid4().hex}{ext}"
+            storage.save_photo(path, content, ext)
+        except (ValueError, RuntimeError) as e:
+            log.warning("Backup site photo not stored: %s", e)
+            path = None                                   # the request still goes; only the photo is missing
+        _backup_submit(chat_id, lineman, path)
+        return
+    if st["step"] == "reason":
+        if msg.get("voice") or msg.get("audio"):
+            v = msg.get("voice") or msg.get("audio") or {}
+            st["reason"] = f"🎤 Voice note ({v.get('duration') or 0} s)"
+            st["voice"] = v.get("file_id")
+        else:
+            st["reason"] = text[:500]
+        st["step"] = "photo"
+        say(chat_id, "backup_ask_photo", lang, backup.skip_keyboard(st["tid"], "photo"))
+    else:                                                 # text while we wait for a photo: send as is
+        if text and not st.get("reason"):
+            st["reason"] = text[:500]
+        _backup_submit(chat_id, lineman)
+
+
 BOT_COMMANDS = [
     {"command": "tickets", "description": "My work orders (Accept / Reject)"},
+    {"command": "morehelp", "description": "Need more linemen on my job"},
     {"command": "start", "description": "Link this phone to your lineman account"},
     {"command": "language", "description": "Change language (Odia / Hindi / English)"},
     {"command": "stop", "description": "Unlink this phone"},
@@ -374,6 +550,12 @@ def _handle_update(upd: dict) -> None:
         _handle_reason_text(chat_id, text)
     elif chat_id in _pending_stop and text.lower() in YES_WORDS | NO_WORDS:
         _handle_stop_answer(chat_id, text.lower() in YES_WORDS)
+    elif text.split(maxsplit=1)[:1] in (["/morehelp"], ["/backup"], ["/help_more"]):
+        _handle_morehelp(chat_id)
+    elif chat_id in _pending_backup and (msg.get("photo") or msg.get("voice") or msg.get("audio")
+                                         or msg.get("document", {}).get("mime_type", "").startswith("image/")
+                                         or (text and not text.startswith("/"))):
+        _handle_backup_message(chat_id, msg, text)
     elif msg.get("photo") or (msg.get("document", {}).get("mime_type", "").startswith("image/")):
         _handle_photo(chat_id, msg)
     else:

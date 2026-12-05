@@ -1,4 +1,4 @@
-import { $, api, badge, esc, fmtTime, initShell, lightbox, photoUrl, poll, simulatePhotoButton } from './common.js'
+import { $, api, backupBadge, badge, esc, fmtTime, initShell, lightbox, photoUrl, poll, simulatePhotoButton } from './common.js'
 
 initShell('tickets.html')
 
@@ -26,7 +26,7 @@ async function refresh() {
       <td>${esc(t.likely_fault)}</td>
       <td>${badge(t.priority)}</td>
       <td>${esc(t.lineman?.name)}</td>
-      <td>${badge(t.status)}</td>
+      <td>${badge(t.status)} ${backupBadge(t.backup_state)}</td>
       <td class="muted">${fmtTime(t.updated_at)}</td>
     </tr>`).join('')
     : `<tr><td colspan="7" style="text-align:center;padding:24px" class="muted">No tickets${filter !== 'all' ? ` with status "${filter}"` : ''}.</td></tr>`
@@ -41,7 +41,7 @@ $('#rows').addEventListener('click', (e) => {
 let drawerSig = ''
 async function renderDrawer(id, force = false) {
   const t = await api.ticket(id)
-  const sig = JSON.stringify([t.status, t.photo_url, t.history.length, t.attempts.length])
+  const sig = JSON.stringify([t.status, t.photo_url, t.history.length, t.attempts.length, t.backup_state, t.crew.length])
   if (!force && sig === drawerSig && $('.overlay')) return
   drawerSig = sig
   document.querySelectorAll('.overlay').forEach((o) => o.remove())
@@ -52,7 +52,7 @@ async function renderDrawer(id, force = false) {
     <aside class="drawer stack">
       <div class="spread"><div class="mono white" style="font-size:1.25rem">${esc(t.wo_number)}</div>
         <button class="btn btn-ghost" data-close aria-label="Close">✕</button></div>
-      <div class="row" style="gap:6px">${badge(t.status)} ${badge(t.priority)}</div>
+      <div class="row" style="gap:6px">${badge(t.status)} ${badge(t.priority)} ${backupBadge(t.backup_state)}</div>
       <dl class="kv" style="grid-template-columns:110px 1fr">
         <dt>Transformer</dt><dd class="mono cyan">${esc(t.transformer_id)}</dd>
         <dt>Village</dt><dd>${esc(t.transformer?.village)}</dd>
@@ -67,6 +67,11 @@ async function renderDrawer(id, force = false) {
       ${t.attempts.length ? `<div><div class="label-small" style="margin-bottom:6px">Linemen asked</div>
         <ol class="small" style="margin:0;padding-left:18px">${t.attempts.map((a) => `<li>${esc(a.lineman_name)} · <b>${esc(OUTCOME[a.outcome] || a.outcome)}</b>${a.penalty_pct ? ` <span class="red">−${a.penalty_pct}%</span>` : ''}${a.reason ? ` <span class="muted">“${esc(a.reason)}”</span>` : ''}</li>`).join('')}</ol></div>` : ''}
       ${['awaiting_response', 'reason_review', 'penalty_review', 'supervisor_assign'].includes(t.status) ? '<a class="btn btn-amber" href="responses.html">Open Responses & penalties</a>' : ''}
+      ${t.crew.length ? `<div><div class="label-small" style="margin-bottom:6px">Crew</div>
+        <div class="small">${t.crew.map((c) => `${esc(c.name)} <span class="muted">(${c.role === 'primary' ? 'lead' : 'backup'}${c.role === 'backup' && !c.telegram_sent ? ', not reached on Telegram' : ''})</span>`).join(' · ')}</div></div>` : ''}
+      ${t.backup_requests.length ? `<div><div class="label-small" style="margin-bottom:6px">Backup requests</div>
+        <ol class="small" style="margin:0;padding-left:18px">${t.backup_requests.map((b) => `<li>${b.requested_count} asked${b.approved_count ? `, ${b.approved_count} approved, ${b.dispatched_count} sent` : ''} · <b>${esc(b.status.replaceAll('_', ' '))}</b>${b.reason ? ` <span class="muted">“${esc(b.reason)}”</span>` : ''}${b.supervisor_note ? ` <span class="tiny orange">note: ${esc(b.supervisor_note)}</span>` : ''}</li>`).join('')}</ol>
+        ${t.backup_state ? '<a class="btn btn-amber" style="margin-top:8px" href="review.html">Open Backup requests</a>' : ''}</div>` : ''}
       <div class="small msg-box">${esc(t.message_text)}</div>
       <div><div class="label-small" style="margin-bottom:8px">History</div>
         <ol class="timeline">${t.history.map((h) => `<li><div>${esc(h.event.replace('status:', '→ '))} ${h.detail ? `<span class="muted">· ${esc(h.detail)}</span>` : ''}</div>

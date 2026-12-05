@@ -32,11 +32,12 @@ def _get(tx_id: str) -> dict:
     return tx
 
 
-def _decorate(tx: dict, open_tickets: dict) -> dict:
+def _decorate(tx: dict, open_tickets: dict, backup_states: dict | None = None) -> dict:
     ev = risk.evaluate(tx)
     return {**tx, "rated_current": round(risk.rated_current(tx["capacity_kva"]), 1),
             "failure_prob_30d": ev["failure_prob_30d"], "reasons": ev["reasons"], "explanation": ev["explanation"],
             "open_ticket_id": open_tickets.get(tx["id"]),
+            "backup_state": (backup_states or {}).get(open_tickets.get(tx["id"])),
             "weather": weather.for_transformer(tx["id"]),
             "data_source": real_data.source(tx["id"]) if REAL_DATA and tx["id"] not in simulator._manual_ids else []}
 
@@ -44,7 +45,8 @@ def _decorate(tx: dict, open_tickets: dict) -> dict:
 @router.get("")
 def list_transformers():
     open_tickets = db.open_ticket_ids_by_transformer()
-    return [_decorate(t, open_tickets) for t in db.query_all("SELECT * FROM transformers ORDER BY risk_score DESC, id")]
+    states = db.backup_state_by_ticket()
+    return [_decorate(t, open_tickets, states) for t in db.query_all("SELECT * FROM transformers ORDER BY risk_score DESC, id")]
 
 
 @router.get("/{tx_id}")

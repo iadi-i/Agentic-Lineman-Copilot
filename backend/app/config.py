@@ -49,6 +49,8 @@ AGENT_STEP_DELAY = float(os.getenv("AGENT_STEP_DELAY", "1.2"))  # seconds, so th
 # (alert -> normal ticket -> penalty ticket), and after how many declines the supervisor assigns.
 RESPONSE_TIMEOUT_SECONDS = max(30, int(os.getenv("RESPONSE_TIMEOUT_SECONDS", "300")))
 MAX_DECLINES = max(1, int(os.getenv("MAX_DECLINES", "3")))
+# "Need more linemen": the most extra linemen one request can ask for (Telegram shows buttons 1..N).
+BACKUP_MAX_COUNT = min(10, max(1, int(os.getenv("BACKUP_MAX_COUNT", "5"))))
 # Demo mode: critical faults start on their own (see simulator.py). Each one creates a real ticket and
 # Telegram work order. Set AUTO_FAULTS=false to only get critical faults from the fault buttons.
 AUTO_FAULTS = _bool("AUTO_FAULTS", True)

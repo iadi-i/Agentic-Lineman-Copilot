@@ -86,6 +86,7 @@ def stats():
         " (SELECT COUNT(*) FROM tickets WHERE status IN ('reason_review','penalty_review','supervisor_assign'))"
         " AS needs_supervisor,"
         " (SELECT COUNT(*) FROM tickets WHERE status='awaiting_response') AS awaiting_response,"
+        " (SELECT COUNT(*) FROM backup_requests WHERE status='pending') AS backup_pending,"
         " (SELECT COUNT(*) FROM tickets WHERE status='closed' AND updated_at >= ?) AS closed_today,"
         " (SELECT COUNT(*) FROM linemen WHERE telegram_chat_id IS NOT NULL) AS linemen_linked", (today,))
     return {

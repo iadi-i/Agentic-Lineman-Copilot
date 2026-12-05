@@ -3,7 +3,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 
-from .. import agents, database as db, escalation
+from .. import agents, backup, database as db, escalation
 from ..auth import require_reviewer
 from ..config import MAX_PHOTO_BYTES
 
@@ -64,7 +64,15 @@ def list_tickets(status: str | None = Query(None)):
     else:
         rows = db.query_all("SELECT * FROM tickets ORDER BY id DESC")
     maps = db.lookup_maps()
-    return [db.ticket_to_dict(r, maps) for r in rows]
+    states = db.backup_state_by_ticket()
+    return [_with_backup(db.ticket_to_dict(r, maps), states) for r in rows]
+
+
+def _with_backup(t: dict, states: dict[int, str]) -> dict:
+    # backup_pending: a lineman asked for more linemen and the supervisor has not decided yet.
+    t["backup_state"] = states.get(t["id"])
+    t["backup_pending"] = t["backup_state"] == "pending"
+    return t
 
 
 @router.get("/{ticket_id}")
@@ -73,6 +81,10 @@ def get_ticket(ticket_id: int):
     t["history"] = db.query_all("SELECT event, detail, created_at FROM ticket_events WHERE ticket_id = ? ORDER BY id",
                                 (ticket_id,))
     t["attempts"] = escalation.attempts_for(ticket_id)
+    _with_backup(t, db.backup_state_by_ticket())
+    t["crew"] = [{"name": c["name"], "role": c["role"], "telegram_sent": bool(c["telegram_sent"])}
+                 for c in backup.crew_for(ticket_id)]
+    t["backup_requests"] = backup.list_requests(ticket_id=ticket_id)
     return t
 
 

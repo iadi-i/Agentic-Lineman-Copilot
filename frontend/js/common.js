@@ -47,6 +47,11 @@ export const api = {
   candidates: (id) => request(`/api/tickets/${id}/candidates`),
   penalties: () => request('/api/penalties'),
   responseSettings: () => request('/api/response-settings'),
+  backupRequests: (status = 'pending,partially_fulfilled') => request(`/api/backup-requests?status=${status}`),
+  backupDecision: (id, body) => request(`/api/backup-requests/${id}/decision`, { method: 'POST', body }),
+  backupCancel: (id) => request(`/api/backup-requests/${id}/cancel`, { method: 'POST', body: {} }),
+  backupDispatch: (id) => request(`/api/backup-requests/${id}/dispatch`, { method: 'POST' }),
+  backupClose: (id, note = '') => request(`/api/backup-requests/${id}/close`, { method: 'POST', body: { note } }),
   linemen: () => request('/api/linemen'),
   unlinkLineman: (id) => request(`/api/linemen/${id}/unlink`, { method: 'POST' }),
   reassignLineman: (id, to) => request(`/api/linemen/${id}/reassign`, { method: 'POST', body: { to_lineman_id: to } }),
@@ -143,6 +148,13 @@ const LABEL = {
   awaiting_photo: 'Awaiting photo', pending_review: 'Pending review', awaiting_response: 'Awaiting accept',
   reason_review: 'Reason to verify', penalty_review: 'Penalty due', supervisor_assign: 'Supervisor to assign',
 }
+/** "Backup requested" (waiting for the supervisor) or "Backup short" (approved, not everyone found yet). */
+export function backupBadge(state) {
+  if (state === 'pending') return '<span class="badge b-violet" title="The lineman asked for more linemen">👷 Backup requested</span>'
+  if (state === 'partially_fulfilled') return '<span class="badge b-orange" title="Approved, but not enough linemen were free">👷 Backup short</span>'
+  return ''
+}
+
 export function badge(v) {
   if (!v) return ''
   const label = LABEL[v] || v.charAt(0).toUpperCase() + v.slice(1)
@@ -330,12 +342,23 @@ export function initShell(active, title) {
   $('#scrim', app).onclick = closeNav
 
   let offline = false
+  let backupSeen = null
+  let photosWaiting = 0
+  const updateReviewCount = () => {
+    const c = $('#pending-count')
+    const n = photosWaiting + (latestStats?.backup_pending || 0)
+    c.textContent = n
+    c.classList.toggle('hidden', n === 0)
+  }
   poll(async () => {
     latestStats = await api.stats()
     statsListeners.forEach((fn) => fn(latestStats))
     renderHealth(latestStats)
     const sc = $('#supervisor-count')
     if (sc) { sc.textContent = latestStats.needs_supervisor || 0; sc.classList.toggle('hidden', !latestStats.needs_supervisor) }
+    if (backupSeen != null && latestStats.backup_pending > backupSeen) toast('👷 A lineman asked for more linemen. See Photo review → Backup requests.', 'warn')
+    backupSeen = latestStats.backup_pending ?? 0
+    updateReviewCount()
     offline = false
   }, POLL_MS, () => {
     // No status box any more: warn once with a toast while the server is unreachable.
@@ -354,9 +377,8 @@ export function initShell(active, title) {
     if (seen) list.filter((t) => !seen.has(t.id)).forEach((t) =>
       toast(`📷 New photo received: ${t.wo_number} (${t.transformer_id}, ${t.lineman?.name || 'lineman'})`))
     seen = ids
-    const c = $('#pending-count')
-    c.textContent = list.length
-    c.classList.toggle('hidden', list.length === 0)
+    photosWaiting = list.length
+    updateReviewCount()
   })
 }
 

@@ -22,7 +22,7 @@ import logging
 import threading
 from datetime import datetime, timedelta, timezone
 
-from . import database as db, messages, telegram_bot
+from . import backup, database as db, messages, telegram_bot
 from .config import MAX_DECLINES, RESPONSE_TIMEOUT_SECONDS
 
 log = logging.getLogger("escalation")
@@ -128,7 +128,7 @@ def on_delivered(ticket_id: int) -> str:
 
 def delivery_markup(t: dict) -> dict | None:
     """Buttons to attach to the work order message itself."""
-    return None if t["supervisor_assigned"] else keyboard(t["id"], 0)
+    return backup.button(t["id"]) if t["supervisor_assigned"] else keyboard(t["id"], 0)
 
 
 # ------------------------------------------------------------------ lineman actions
@@ -156,7 +156,7 @@ def accept(ticket_id: int, lineman_id: int | None = None, level: int | None = No
         lm = _lineman(t["lineman_id"])
         _log(f"{t['wo_number']}: {lm['name'] if lm else 'lineman'} accepted the "
              f"{LEVEL_NAMES[t['notice_level'] or 0].lower()} (via {source}).", t)
-        _tell(lm, "accepted", wo=t["wo_number"])
+        _tell(lm, "accepted", backup.button(ticket_id), wo=t["wo_number"])
         return {"status": "awaiting_photo"}
 
 

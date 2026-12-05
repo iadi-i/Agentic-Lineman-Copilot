@@ -240,6 +240,67 @@ REPLIES = {
         "en": "This request is no longer active.",
         "hi": "यह अनुरोध अब सक्रिय नहीं है।",
         "or": "ଏହି ଅନୁରୋଧ ଆଉ ସକ୍ରିୟ ନାହିଁ।"},
+    # ---- "Need more linemen" (backup.py)
+    "backup_choose_ticket": {
+        "en": "Which work order needs more linemen?",
+        "hi": "किस वर्क ऑर्डर के लिए और लाइनमैन चाहिए?",
+        "or": "କେଉଁ ୱର୍କ ଅର୍ଡର ପାଇଁ ଆଉ ଲାଇନମ୍ୟାନ ଦରକାର?"},
+    "backup_ask_count": {
+        "en": "{wo}: how many more linemen do you need?",
+        "hi": "{wo}: आपको और कितने लाइनमैन चाहिए?",
+        "or": "{wo}: ଆପଣଙ୍କୁ ଆଉ କେତେ ଜଣ ଲାଇନମ୍ୟାନ ଦରକାର?"},
+    "backup_ask_reason": {
+        "en": "You asked for {n} more. In one short message, why is the extra help needed? You can type it or send a voice note, or tap Skip.",
+        "hi": "आपने {n} और माँगे हैं। एक छोटे संदेश में बताइए कि अतिरिक्त मदद क्यों चाहिए। लिखकर या वॉइस नोट भेजकर बताइए, या Skip दबाइए।",
+        "or": "ଆପଣ ଆଉ {n} ଜଣ ମାଗିଛନ୍ତି। ଗୋଟିଏ ଛୋଟ ମେସେଜରେ ଜଣାନ୍ତୁ ଅତିରିକ୍ତ ସାହାଯ୍ୟ କାହିଁକି ଦରକାର। ଲେଖି କିମ୍ବା ଭଏସ୍ ନୋଟ୍ ପଠାଇ ଜଣାନ୍ତୁ, କିମ୍ବା Skip ଦବାନ୍ତୁ।"},
+    "backup_ask_photo": {
+        "en": "You can send one photo of the site now, or tap Send without photo.",
+        "hi": "आप अभी साइट की एक फोटो भेज सकते हैं, या Send without photo दबाइए।",
+        "or": "ଆପଣ ବର୍ତ୍ତମାନ ସାଇଟର ଗୋଟିଏ ଫଟୋ ପଠାଇପାରିବେ, କିମ୍ବା Send without photo ଦବାନ୍ତୁ।"},
+    "backup_sent": {
+        "en": "Request sent. A supervisor will review it. ({wo}: {n} more)",
+        "hi": "अनुरोध भेज दिया गया। सुपरवाइज़र इसकी जाँच करेंगे। ({wo}: {n} और लाइनमैन)",
+        "or": "ଅନୁରୋଧ ପଠାଗଲା। ସୁପରଭାଇଜର ଏହାକୁ ଯାଞ୍ଚ କରିବେ। ({wo}: ଆଉ {n} ଜଣ ଲାଇନମ୍ୟାନ)"},
+    "backup_already": {
+        "en": "Your request for {n} more linemen on {wo} is still pending with the supervisor. You can cancel it below.",
+        "hi": "{wo} पर {n} और लाइनमैन का आपका अनुरोध अभी सुपरवाइज़र के पास लंबित है। आप इसे नीचे रद्द कर सकते हैं।",
+        "or": "{wo} ରେ ଆଉ {n} ଜଣ ଲାଇନମ୍ୟାନ ପାଇଁ ଆପଣଙ୍କ ଅନୁରୋଧ ଏବେ ବି ସୁପରଭାଇଜରଙ୍କ ପାଖରେ ବାକି ଅଛି। ଆପଣ ଏହାକୁ ତଳେ ବାତିଲ କରିପାରିବେ।"},
+    "backup_cancelled": {
+        "en": "Your request for more linemen on {wo} was cancelled.",
+        "hi": "{wo} पर और लाइनमैन का आपका अनुरोध रद्द कर दिया गया।",
+        "or": "{wo} ରେ ଆଉ ଲାଇନମ୍ୟାନ ପାଇଁ ଆପଣଙ୍କ ଅନୁରୋଧ ବାତିଲ କରାଗଲା।"},
+    "backup_closed": {
+        "en": "{wo} is already closed or escalated, so more linemen cannot be sent for it.",
+        "hi": "{wo} पहले ही बंद या आगे भेजा जा चुका है, इसलिए इसके लिए और लाइनमैन नहीं भेजे जा सकते।",
+        "or": "{wo} ପୂର୍ବରୁ ବନ୍ଦ କିମ୍ବା ଆଗକୁ ପଠାଯାଇସାରିଛି, ତେଣୁ ଏଥିପାଇଁ ଆଉ ଲାଇନମ୍ୟାନ ପଠାଯାଇପାରିବ ନାହିଁ।"},
+    "backup_accept_first": {
+        "en": "Please tap ✅ Accept on {wo} first. Then you can ask for more linemen.",
+        "hi": "कृपया पहले {wo} पर ✅ Accept दबाएँ। उसके बाद आप और लाइनमैन माँग सकते हैं।",
+        "or": "ଦୟାକରି ପ୍ରଥମେ {wo} ରେ ✅ Accept ଦବାନ୍ତୁ। ତାପରେ ଆପଣ ଆଉ ଲାଇନମ୍ୟାନ ମାଗିପାରିବେ।"},
+    "backup_no_ticket": {
+        "en": "You have no active work order. More linemen can only be requested for a job you have accepted.",
+        "hi": "आपके पास कोई चालू वर्क ऑर्डर नहीं है। और लाइनमैन केवल उसी काम के लिए माँगे जा सकते हैं जिसे आपने स्वीकार किया है।",
+        "or": "ଆପଣଙ୍କ ପାଖରେ କୌଣସି ଚାଲୁ ୱର୍କ ଅର୍ଡର ନାହିଁ। ଆପଣ ଗ୍ରହଣ କରିଥିବା କାମ ପାଇଁ ହିଁ ଆଉ ଲାଇନମ୍ୟାନ ମାଗିପାରିବେ।"},
+    "backup_rejected": {
+        "en": "The supervisor did not approve more linemen for {wo}. Please continue the job with your current crew, and send the repair photo when done.",
+        "hi": "सुपरवाइज़र ने {wo} के लिए और लाइनमैन मंज़ूर नहीं किए। कृपया मौजूदा टीम के साथ काम जारी रखें और काम पूरा होने पर मरम्मत की फोटो भेजें।",
+        "or": "ସୁପରଭାଇଜର {wo} ପାଇଁ ଆଉ ଲାଇନମ୍ୟାନ ମଞ୍ଜୁର କଲେ ନାହିଁ। ଦୟାକରି ବର୍ତ୍ତମାନର ଦଳ ସହ କାମ ଜାରି ରଖନ୍ତୁ ଏବଂ କାମ ସରିଲେ ମରାମତିର ଫଟୋ ପଠାନ୍ତୁ।"},
+    "backup_on_way": {
+        "en": "👷 {n} more linemen are on the way for {wo}: {names}.",
+        "hi": "👷 {wo} के लिए {n} और लाइनमैन आ रहे हैं: {names}।",
+        "or": "👷 {wo} ପାଇଁ ଆଉ {n} ଜଣ ଲାଇନମ୍ୟାନ ଆସୁଛନ୍ତି: {names}।"},
+    "backup_short": {
+        "en": "The supervisor approved {total}; {missing} more will be sent as soon as someone is free.",
+        "hi": "सुपरवाइज़र ने {total} मंज़ूर किए हैं; बाकी {missing} किसी के खाली होते ही भेजे जाएँगे।",
+        "or": "ସୁପରଭାଇଜର {total} ଜଣ ମଞ୍ଜୁର କରିଛନ୍ତି; ବାକି {missing} ଜଣ କେହି ଖାଲି ହେଲେ ପଠାଯିବେ।"},
+    "backup_none_free": {
+        "en": "The supervisor approved {total} more linemen for {wo}, but nobody is free right now. Help will be sent as soon as someone is free.",
+        "hi": "सुपरवाइज़र ने {wo} के लिए {total} और लाइनमैन मंज़ूर किए, पर अभी कोई खाली नहीं है। कोई खाली होते ही मदद भेजी जाएगी।",
+        "or": "ସୁପରଭାଇଜର {wo} ପାଇଁ ଆଉ {total} ଜଣ ଲାଇନମ୍ୟାନ ମଞ୍ଜୁର କଲେ, କିନ୍ତୁ ଏବେ କେହି ଖାଲି ନାହାଁନ୍ତି। କେହି ଖାଲି ହେଲେ ସାହାଯ୍ୟ ପଠାଯିବ।"},
+    "backup_note": {
+        "en": "Supervisor's note: {note}",
+        "hi": "सुपरवाइज़र की टिप्पणी: {note}",
+        "or": "ସୁପରଭାଇଜରଙ୍କ ମନ୍ତବ୍ୟ: {note}"},
     "unknown_user": {
         "en": "Hello! I could not match you to a lineman. Send /start followed by your lineman ID, e.g. /start 1\n{roster}",
         "hi": "नमस्ते! आप किसी लाइनमैन से मेल नहीं खाए। अपना लाइनमैन ID लिखकर /start भेजें, जैसे /start 1\n{roster}",
@@ -272,4 +333,29 @@ def build_work_message(tx: dict, wo_number: str, fault: str, priority: str, tool
                f"साथ में {t_hi} ले जाइए। वर्क ऑर्डर {wo_number}। मरम्मत के बाद यहाँ फोटो भेजिए।"),
         "or": (f"{when['or']} {loc_or}ରେ ଟ୍ରାନ୍ସଫର୍ମର {num} କୁ ଯାଆନ୍ତୁ। {ftext['or']} "
                f"{t_or} ସାଙ୍ଗରେ ନିଅନ୍ତୁ। ୱର୍କ ଅର୍ଡର {wo_number}। ମରାମତି ପରେ ଏଠାରେ ଫଟୋ ପଠାନ୍ତୁ।"),
+    }
+
+
+def build_backup_message(tx: dict, wo_number: str, fault: str, tools: list[str], lead_name: str,
+                         lead_phone: str | None) -> dict:
+    """Return {"en", "hi", "or"} texts for a lineman sent as backup on someone else's work order."""
+    num = tx["id"].split("-")[-1].lstrip("0") or tx["id"]
+    vil = tx["village"]
+    ftext = FAULT_TEXT.get(fault, FAULT_TEXT["Under observation"])
+    t_hi = ", ".join(TOOL_TEXT.get(t, {}).get("hi", t) for t in tools) or "-"
+    t_or = ", ".join(TOOL_TEXT.get(t, {}).get("or", t) for t in tools) or "-"
+    t_en = ", ".join(tools) or "-"
+    loc_hi = VILLAGE_LOCAL.get(vil, {}).get("hi", vil)
+    loc_or = VILLAGE_LOCAL.get(vil, {}).get("or", vil)
+    maps = f"https://maps.google.com/?q={tx['lat']:.5f},{tx['lng']:.5f}"
+    lead = lead_name + (f" ({lead_phone})" if lead_phone else "")
+    return {
+        "en": (f"👷 BACKUP for {wo_number}: you are joining {lead} as backup. Go to transformer {num} at {vil} "
+               f"({maps}). {ftext['en']} Bring: {t_en}. The lead lineman is {lead_name}; report to him at the site."),
+        "hi": (f"👷 {wo_number} के लिए बैकअप: आप {lead} के साथ बैकअप के रूप में जा रहे हैं। {loc_hi} में ट्रांसफॉर्मर "
+               f"{num} पर जाइए ({maps})। {ftext['hi']} साथ में लाइए: {t_hi}। मुख्य लाइनमैन {lead_name} हैं; "
+               f"साइट पर उन्हें रिपोर्ट करें।"),
+        "or": (f"👷 {wo_number} ପାଇଁ ବ୍ୟାକଅପ୍: ଆପଣ {lead}ଙ୍କ ସହ ବ୍ୟାକଅପ୍ ଭାବେ ଯାଉଛନ୍ତି। {loc_or}ରେ ଟ୍ରାନ୍ସଫର୍ମର "
+               f"{num} କୁ ଯାଆନ୍ତୁ ({maps})। {ftext['or']} ସାଙ୍ଗରେ ଆଣନ୍ତୁ: {t_or}। ମୁଖ୍ୟ ଲାଇନମ୍ୟାନ {lead_name}; "
+               f"ସାଇଟରେ ତାଙ୍କୁ ରିପୋର୍ଟ କରନ୍ତୁ।"),
     }
