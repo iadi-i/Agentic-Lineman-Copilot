@@ -51,6 +51,8 @@ export const api = {
   backupDecision: (id, body) => request(`/api/backup-requests/${id}/decision`, { method: 'POST', body }),
   backupCancel: (id) => request(`/api/backup-requests/${id}/cancel`, { method: 'POST', body: {} }),
   backupDispatch: (id) => request(`/api/backup-requests/${id}/dispatch`, { method: 'POST' }),
+  backupCandidates: (id) => request(`/api/backup-requests/${id}/candidates`),
+  backupAssign: (id, lineman_id, note = '') => request(`/api/backup-requests/${id}/assign`, { method: 'POST', body: { lineman_id, note } }),
   backupClose: (id, note = '') => request(`/api/backup-requests/${id}/close`, { method: 'POST', body: { note } }),
   linemen: () => request('/api/linemen'),
   registrations: () => request('/api/linemen/registrations'),
@@ -495,11 +497,13 @@ function renderDuty(list) {
   if (!box) return
   box.innerHTML = list.map((l) => {
     const initials = esc(l.name.split(' ').map((p) => p[0]).join('').slice(0, 2))
-    const state = !l.linked ? ['off', 'Offline'] : l.open_tickets > 0 ? ['busy', `On job${l.open_tickets > 1 ? ` ·${l.open_tickets}` : ''}`] : ['free', 'Free']
+    const jobs = l.open_tickets + (l.backup_jobs?.length || 0)
+    const state = l.backup_jobs?.length && !l.open_tickets ? ['busy', 'On job · backup']
+      : jobs > 0 ? ['busy', `On job${jobs > 1 ? ` ·${jobs}` : ''}`] : !l.linked ? ['off', 'Offline'] : ['free', 'Free']
     return `<div class="duty-row">
       <span class="duty-av">${initials}</span>
       <span class="duty-who"><b>${esc(l.name)}</b><small>${esc(l.base_village)} · ${LANG_LABEL[l.language] || esc(l.language)}</small></span>
-      <span class="duty-state ${state[0]}" title="${!l.linked ? 'Not linked to Telegram yet' : l.open_tickets + ' open ticket(s)'}"><i></i>${state[1]}</span>
+      <span class="duty-state ${state[0]}" title="${jobs ? `${l.open_tickets} own job(s)${l.backup_jobs?.length ? ` · backup on ${l.backup_jobs.join(', ')}` : ''}` : !l.linked ? 'Not linked to Telegram yet' : 'Free'}"><i></i>${state[1]}</span>
     </div>`
   }).join('') || '<div class="duty-empty">No linemen yet.</div>'
 }

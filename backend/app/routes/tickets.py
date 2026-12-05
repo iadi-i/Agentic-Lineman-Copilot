@@ -82,7 +82,7 @@ def get_ticket(ticket_id: int):
                                 (ticket_id,))
     t["attempts"] = escalation.attempts_for(ticket_id)
     _with_backup(t, db.backup_state_by_ticket())
-    t["crew"] = [{"name": c["name"], "role": c["role"], "telegram_sent": bool(c["telegram_sent"])}
+    t["crew"] = [{"name": c["name"], "role": c["role"], "telegram_sent": bool(c["telegram_sent"]), "lineman_id": c["lineman_id"]}
                  for c in backup.crew_for(ticket_id)]
     t["backup_requests"] = backup.list_requests(ticket_id=ticket_id)
     return t

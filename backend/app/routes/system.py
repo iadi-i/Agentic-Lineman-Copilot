@@ -84,6 +84,12 @@ def list_linemen():
         r["lang_chosen"] = bool(r.pop("chat_lang"))
         r["open_tickets"] = db.query_one(
             "SELECT COUNT(*) n FROM tickets WHERE lineman_id = ? AND status != 'closed'", (r["id"],))["n"]
+        # Sent as backup on someone else's open job: he is on a job too.
+        bj = db.query_all("SELECT t.wo_number FROM ticket_crew c JOIN tickets t ON t.id = c.ticket_id"
+                          " WHERE c.lineman_id = ? AND c.role = 'backup' AND c.status = 'assigned'"
+                          " AND t.status NOT IN ('closed','escalated')", (r["id"],))
+        r["backup_jobs"] = [b["wo_number"] for b in bj]
+        r["on_job"] = bool(r["open_tickets"] or bj)
         p = db.query_one("SELECT COUNT(*) AS n, COALESCE(SUM(percent), 0) AS total FROM penalties WHERE lineman_id = ?",
                          (r["id"],))
         r["penalty_count"], r["penalty_total_pct"] = int(p["n"]), float(p["total"])

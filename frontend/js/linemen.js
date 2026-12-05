@@ -119,7 +119,7 @@ function card(l) {
         <div class="avatar" style="width:48px;height:48px;font-size:1rem">${esc(l.name.split(' ').map((p) => p[0]).join(''))}</div>
         <div style="flex:1">
           <div class="white" style="font-weight:500">${esc(l.name)} <span class="mono tiny dim">ID ${l.id}</span></div>
-          <div class="small muted">Base: ${esc(l.base_village)} · Language: ${LANGS[l.language] || esc(l.language)}${l.lang_chosen ? ' <span class="tiny dim">(chosen in Telegram)</span>' : ''} · ${l.open_tickets} open ticket(s)</div>
+          <div class="small muted">Base: ${esc(l.base_village)} · Language: ${LANGS[l.language] || esc(l.language)}${l.lang_chosen ? ' <span class="tiny dim">(chosen in Telegram)</span>' : ''} · ${l.open_tickets} open ticket(s)${l.backup_jobs?.length ? ` · <span class="amber">backup on ${l.backup_jobs.map(esc).join(', ')}</span>` : ''}</div>
           ${l.penalty_count ? `<div class="small red" style="margin-top:2px">⚠ ${l.penalty_count} penalt${l.penalty_count === 1 ? 'y' : 'ies'} · total −${l.penalty_total_pct}% pay deducted</div>` : ''}
         </div>
         <div style="text-align:right">${l.linked

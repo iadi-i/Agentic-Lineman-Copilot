@@ -93,6 +93,10 @@ function backupCard(r) {
         </div>` : `
         <div class="warn-box">Approved ${r.approved_count}; sent ${r.dispatched_count}${r.crew.length ? `: ${r.crew.filter((c) => c.role === 'backup').map((c) => esc(c.name)).join(', ')}` : ''}. <b>${r.approved_count - r.dispatched_count} still missing</b>: nobody else was free.</div>
         <div><div class="label-small">Tools & spares for the crew</div><div class="small">${r.tools_final.map(esc).join(' · ') || '–'}</div></div>
+        <div><div class="label-small">Assign a lineman yourself (anyone, even if busy)</div>
+          <div class="row" style="gap:8px;margin-top:4px">
+            <select class="input pick" style="flex:1"><option value="">Loading linemen…</option></select>
+            <button class="btn btn-green" data-a="assign">📌 Assign as backup</button></div></div>
         <div class="row" style="gap:8px">
           <button class="btn btn-amber" data-a="retry">↻ Look again for free linemen</button>
           <button class="btn btn-ghost" data-a="close">Close request (keep ${r.dispatched_count})</button>
@@ -100,6 +104,11 @@ function backupCard(r) {
       </div>
     </div>`
   if (photo) el.querySelector('.backup-photo').onclick = () => lightbox(photo)
+  const pick = el.querySelector('.pick')
+  if (pick) api.backupCandidates(r.id).then((list) => {
+    pick.innerHTML = list.length ? list.map((c) => `<option value="${c.id}">${esc(c.name)} · ${c.distance_km} km · ${c.busy ? '⚠ on another job' : 'free'}${c.linked ? '' : ' · not on Telegram'}</option>`).join('')
+      : '<option value="">No other approved lineman</option>'
+  }).catch((e) => toast(e.message, 'error'))
 
   const count = el.querySelector('.count')
   const changedBtn = el.querySelector('[data-a="changed"]')
@@ -151,6 +160,13 @@ function backupCard(r) {
           ? { decision: 'approve', approved_count: r.requested_count, tools_final: r.tools_original, note }
           : { decision: 'approve', approved_count: n, tools_final: tools, note })
         toast(dispatchText(t, res.dispatch), res.dispatch.short ? 'warn' : 'ok')
+      } else if (a === 'assign') {
+        if (!pick.value) return
+        const label = pick.selectedOptions[0].textContent
+        if (label.includes('on another job') && !confirm(`${label.split(' · ')[0]} is on another job. Send him to ${t.wo_number} as backup anyway?`)) return
+        btn.disabled = true
+        res = await api.backupAssign(r.id, Number(pick.value))
+        toast(`${t.wo_number}: ${res.lineman} assigned as backup${res.telegram_sent ? ' · sent on Telegram' : ' · not reachable on Telegram'}${res.short ? ` · ${res.short} still missing` : ''}`, 'ok')
       } else if (a === 'retry') {
         btn.disabled = true
         res = await api.backupDispatch(r.id)

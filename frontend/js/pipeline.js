@@ -86,12 +86,15 @@ function renderLog(logs) {
 }
 
 // ---------------------------------------------------------------- work order
+const backupNames = (t) => (t.crew || []).filter((c) => c.role === 'backup').map((c) => c.name).join(', ')
+
 function workOrderHtml(t) {
   const rows = [
     ['Work order', t.wo_number], ['Date', fmtTime(t.created_at)], ['Priority', t.priority],
     ['Transformer', `${t.transformer_id} · ${t.transformer?.village}`], ['Location', `${t.transformer?.lat}, ${t.transformer?.lng}`],
     ['Consumers served', t.transformer?.consumers_served], ['Likely fault', t.likely_fault],
     ['Risk at creation', `${Math.round(t.risk_at_creation)} / 100`], ['Assigned lineman', t.lineman?.name],
+    ...(backupNames(t) ? [['Backup linemen', backupNames(t)]] : []),
   ]
   const local = t.messages?.[{ hindi: 'hi', odia: 'or', english: 'en' }[t.language] || 'or'] || ''
   return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(t.wo_number)}</title>
@@ -120,6 +123,7 @@ function renderWorkOrder() {
         <dt>Likely fault</dt><dd class="amber">${esc(t.likely_fault)}</dd>
         <dt>Date</dt><dd>${fmtTime(t.created_at)}</dd>
         <dt>Lineman</dt><dd>${esc(t.lineman?.name)} ${t.lineman?.linked ? '' : '<span class="amber">(not on Telegram)</span>'}</dd>
+        ${backupNames(t) ? `<dt>Backup</dt><dd>${esc(backupNames(t))}</dd>` : ''}
       </dl>
       <div class="small muted">Tools & spares to carry</div>
       <ul class="small" style="list-style:none;padding:0;margin:6px 0 0">${t.tools_and_spares.map((x) => `<li>☐ ${esc(x)}</li>`).join('')}</ul>

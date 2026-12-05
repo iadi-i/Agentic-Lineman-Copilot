@@ -101,6 +101,23 @@ def retry_backup_dispatch(request_id: int):
     return _run(backup.dispatch, request_id)
 
 
+class BackupAssignIn(BaseModel):
+    lineman_id: int
+    note: str = Field("", max_length=300)
+
+
+@router.get("/backup-requests/{request_id}/candidates")
+def backup_candidates(request_id: int):
+    """All approved linemen the supervisor can add by hand, including busy ones (marked)."""
+    return _run(backup.crew_candidates, request_id)
+
+
+@router.post("/backup-requests/{request_id}/assign", dependencies=[Depends(require_reviewer)])
+def assign_backup(request_id: int, body: BackupAssignIn):
+    """Supervisor adds a lineman of his choice as backup (even a busy one); it shows on the work order."""
+    return _run(backup.assign_by_supervisor, request_id, body.lineman_id, body.note.strip())
+
+
 @router.post("/backup-requests/{request_id}/close", dependencies=[Depends(require_reviewer)])
 def close_backup_request(request_id: int, body: BackupCloseIn | None = None):
     return backup.to_dict(_run(backup.close, request_id, body.note if body else ""))

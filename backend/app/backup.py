@@ -341,6 +341,71 @@ def dispatch(request_id: int) -> dict:
                 "telegram_sent_to": sent_to, "not_reachable": not_sent, "lead_notified": lead_told}
 
 
+def crew_candidates(request_id: int) -> list[dict]:
+    """Every active lineman the supervisor could add by hand (busy ones included), free first, then nearest."""
+    from . import agents
+    r = _request(request_id)
+    t = _ticket(r["ticket_id"])
+    tx = db.query_one("SELECT * FROM transformers WHERE id = ?", (t["transformer_id"],))
+    on_ticket = {c["lineman_id"] for c in crew_for(t["id"])} | {t["lineman_id"]}
+    busy = _busy_lineman_ids()
+    out = []
+    for lm in db.query_all(f"SELECT * FROM linemen WHERE {db.ACTIVE_LINEMAN}"):
+        if lm["id"] in on_ticket or lm["base_lat"] is None:
+            continue
+        out.append({"id": lm["id"], "name": lm["name"], "busy": lm["id"] in busy,
+                    "linked": lm["telegram_chat_id"] is not None,
+                    "distance_km": round(agents.haversine_km(tx["lat"], tx["lng"], lm["base_lat"], lm["base_lng"]), 1)})
+    return sorted(out, key=lambda c: (c["busy"], c["distance_km"]))
+
+
+def assign_by_supervisor(request_id: int, lineman_id: int, note: str = "") -> dict:
+    """The supervisor adds a lineman of his choice as backup, even one who is busy on another job."""
+    with _lock:
+        r = _request(request_id)
+        if r["status"] not in ("approved", "modified", "partially_fulfilled"):
+            raise BackupError(f"The request is {r['status'].replace('_', ' ')}; approve it first")
+        t = _ticket(r["ticket_id"])
+        if t["status"] in FINISHED_STATUSES:
+            raise BackupError(f"{t['wo_number']} is already {t['status']}")
+        p = _lineman(lineman_id)
+        if not p or db.lineman_status(p) != "active":
+            raise BackupError("Choose an approved lineman")
+        if lineman_id == t["lineman_id"] or db.query_one(
+                "SELECT id FROM ticket_crew WHERE ticket_id = ? AND lineman_id = ?", (t["id"], lineman_id)):
+            raise BackupError(f"{p['name']} is already on this job")
+        was_busy = lineman_id in _busy_lineman_ids()
+        now = db.now_iso()
+        if not db.query_one("SELECT id FROM ticket_crew WHERE ticket_id = ? AND role = 'primary'", (t["id"],)):
+            db.execute("INSERT INTO ticket_crew (ticket_id, lineman_id, role, status, created_at) VALUES (?,?,?,?,?)",
+                       (t["id"], t["lineman_id"], "primary", "assigned", now))
+        db.execute("INSERT INTO ticket_crew (ticket_id, lineman_id, role, status, backup_request_id, created_at)"
+                   " VALUES (?,?,?,?,?,?)", (t["id"], lineman_id, "backup", "assigned", request_id, now))
+        tx = db.query_one("SELECT * FROM transformers WHERE id = ?", (t["transformer_id"],))
+        lead = _lineman(t["lineman_id"])
+        tools = json.loads(r["tools_final"] or r["tools_original"] or "[]")
+        texts = messages.build_backup_message(tx, t["wo_number"], t["likely_fault"], tools,
+                                              lead["name"] if lead else "the lead lineman", lead.get("phone") if lead else None)
+        text = "📌 " + texts[messages.LANG_CODE.get(messages.lang_of(p), "en")]
+        if note:
+            text += "\n\n" + messages.reply("backup_note", messages.lang_of(p), note=note)
+        sent = _send(p, text)
+        if sent:
+            db.execute("UPDATE ticket_crew SET telegram_sent = 1 WHERE ticket_id = ? AND lineman_id = ? AND role = 'backup'",
+                       (t["id"], lineman_id))
+        done = (r["dispatched_count"] or 0) + 1
+        status = "fulfilled" if done >= (r["approved_count"] or 0) else "partially_fulfilled"
+        db.update_row("backup_requests", "id", request_id, {"dispatched_count": done, "status": status})
+        db.add_ticket_event(t["id"], "backup_assigned_by_supervisor",
+                            p["name"] + (" (was on another job)" if was_busy else ""))
+        _log("Reviewer", f"{t['wo_number']}: supervisor assigned {p['name']} as backup"
+             + (" (taken from another job)" if was_busy else "") + ("; sent on Telegram." if sent else "; not reachable on Telegram."), t)
+        lead_told = _send(lead, messages.reply("backup_on_way", messages.lang_of(lead), n=1, wo=t["wo_number"], names=p["name"]))
+        return {"status": status, "lineman": p["name"], "was_busy": was_busy, "telegram_sent": sent,
+                "lead_notified": lead_told, "dispatched_total": done, "approved": r["approved_count"],
+                "short": max(0, (r["approved_count"] or 0) - done)}
+
+
 def close(request_id: int, note: str = "") -> dict:
     """Supervisor stops looking for the missing linemen of a partially fulfilled request."""
     with _lock:
