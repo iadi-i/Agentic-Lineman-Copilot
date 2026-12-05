@@ -140,9 +140,9 @@ WHEN = {
 # Bot replies.
 REPLIES = {
     "welcome": {
-        "en": "Namaskar {name}! You are linked to Bidyut Rakshak. Work orders will arrive here as text and voice. After a repair, send a photo of the work. Send /language to change language, /stop to unlink.",
-        "hi": "नमस्कार {name}! आप बिद्युत रक्षक से जुड़ गए हैं। काम के आदेश यहीं लिखकर और आवाज़ में आएँगे। मरम्मत के बाद काम की फोटो भेजें। भाषा बदलने के लिए /language, अनलिंक के लिए /stop भेजें।",
-        "or": "ନମସ୍କାର {name}! ଆପଣ ବିଦ୍ୟୁତ ରକ୍ଷକ ସହ ଯୋଡ଼ି ହୋଇଗଲେ। କାମ ଆଦେଶ ଏଠାରେ ଲେଖା ଓ ସ୍ୱର ଆକାରରେ ଆସିବ। ମରାମତି ପରେ କାମର ଫଟୋ ପଠାନ୍ତୁ। ଭାଷା ବଦଳାଇବାକୁ /language, ଅନଲିଙ୍କ ପାଇଁ /stop ପଠାନ୍ତୁ।"},
+        "en": "Namaskar {name}! You are linked to Bidyut Rakshak. Work orders will arrive here as text and voice. After a repair, send a photo of the work. Send /tickets to see your work orders, /language to change language, /stop to unlink.",
+        "hi": "नमस्कार {name}! आप बिद्युत रक्षक से जुड़ गए हैं। काम के आदेश यहीं लिखकर और आवाज़ में आएँगे। मरम्मत के बाद काम की फोटो भेजें। अपने काम के आदेश देखने के लिए /tickets, भाषा बदलने के लिए /language, अनलिंक के लिए /stop भेजें।",
+        "or": "ନମସ୍କାର {name}! ଆପଣ ବିଦ୍ୟୁତ ରକ୍ଷକ ସହ ଯୋଡ଼ି ହୋଇଗଲେ। କାମ ଆଦେଶ ଏଠାରେ ଲେଖା ଓ ସ୍ୱର ଆକାରରେ ଆସିବ। ମରାମତି ପରେ କାମର ଫଟୋ ପଠାନ୍ତୁ। ଆପଣଙ୍କ କାମ ଆଦେଶ ଦେଖିବାକୁ /tickets, ଭାଷା ବଦଳାଇବାକୁ /language, ଅନଲିଙ୍କ ପାଇଁ /stop ପଠାନ୍ତୁ।"},
     "photo_received": {
         "en": "Photo received. Waiting for review.",
         "hi": "फोटो मिल गई। समीक्षा का इंतज़ार है।",
@@ -224,6 +224,18 @@ REPLIES = {
         "en": "Please tap ✅ Accept on {wo} first, then send the repair photo.",
         "hi": "कृपया पहले {wo} पर ✅ Accept दबाएँ, फिर मरम्मत की फोटो भेजें।",
         "or": "ଦୟାକରି ପ୍ରଥମେ {wo} ରେ ✅ Accept ଦବାନ୍ତୁ, ତାପରେ ମରାମତିର ଫଟୋ ପଠାନ୍ତୁ।"},
+    "tickets_header": {
+        "en": "Your open work orders: {n}",
+        "hi": "आपके खुले वर्क ऑर्डर: {n}",
+        "or": "ଆପଣଙ୍କ ଖୋଲା ୱର୍କ ଅର୍ଡର: {n}"},
+    "ticket_send_photo": {
+        "en": "{wo}: accepted. Send the repair photo here when the work is done.",
+        "hi": "{wo}: स्वीकार किया गया। काम पूरा होने पर मरम्मत की फोटो यहाँ भेजें।",
+        "or": "{wo}: ଗ୍ରହଣ ହୋଇଛି। କାମ ସରିଲେ ମରାମତିର ଫଟୋ ଏଠାରେ ପଠାନ୍ତୁ।"},
+    "ticket_waiting": {
+        "en": "{wo}: waiting for the supervisor. Nothing to do now.",
+        "hi": "{wo}: सुपरवाइज़र के निर्णय का इंतज़ार है। अभी कुछ नहीं करना है।",
+        "or": "{wo}: ସୁପରଭାଇଜରଙ୍କ ନିଷ୍ପତ୍ତି ପାଇଁ ଅପେକ୍ଷା। ବର୍ତ୍ତମାନ କିଛି କରିବାକୁ ନାହିଁ।"},
     "not_active": {
         "en": "This request is no longer active.",
         "hi": "यह अनुरोध अब सक्रिय नहीं है।",

@@ -305,6 +305,49 @@ def _handle_reason_text(chat_id: int, text: str) -> None:
         say(chat_id, "not_active", messages.lang_of(lineman))
 
 
+def _handle_tickets(chat_id: int) -> None:
+    """/tickets: show every open work order again, with the buttons that fit its current step.
+    Work orders sent before the response flow existed (no buttons) are put into it here."""
+    from . import agents, escalation
+    lineman = _lineman_by_chat(chat_id)
+    if not lineman:
+        send_message(chat_id, "Please press Start (/start) first so I know who you are.")
+        return
+    lang = messages.lang_of(lineman)
+    rows = db.query_all("SELECT * FROM tickets WHERE lineman_id = ? AND status != 'closed' ORDER BY id", (lineman["id"],))
+    if not rows:
+        say(chat_id, "no_ticket", lang)
+        return
+    send_message(chat_id, messages.reply("tickets_header", lang, n=len(rows)), REMOVE_KEYBOARD)
+    for t in rows:
+        wo = t["wo_number"]
+        if t["status"] == "assigned":
+            agents.deliver_ticket(t["id"])                       # never reached him: send it now (with Accept)
+        elif t["status"] == "awaiting_response":
+            level = t["notice_level"] or 0
+            key = {0: None, 1: "notice_normal", 2: "penalty_notice"}[min(level, 2)]
+            text = (messages.reply(key, lang, wo=wo, mins=escalation._mins()) if key
+                    else f"🔧 {wo} ({t['priority']})\n\n{t['message_text'] or ''}")
+            send_message(chat_id, text, escalation.keyboard(t["id"], level))
+        elif t["status"] in ("awaiting_photo", "retake") and not t["supervisor_assigned"] and not db.query_one(
+                "SELECT id FROM ticket_attempts WHERE ticket_id = ? LIMIT 1", (t["id"],)):
+            # sent before the update, never accepted: ask for Accept now
+            escalation.on_delivered(t["id"])
+            send_message(chat_id, f"🔧 {wo} ({t['priority']})\n\n{t['message_text'] or ''}", escalation.keyboard(t["id"], 0))
+        elif t["status"] in ("awaiting_photo", "retake"):
+            send_message(chat_id, messages.reply("ticket_send_photo", lang, wo=wo))
+        else:                                                      # pending_review, reason_review, penalty_review, ...
+            send_message(chat_id, messages.reply("ticket_waiting", lang, wo=wo))
+
+
+BOT_COMMANDS = [
+    {"command": "tickets", "description": "My work orders (Accept / Give reason)"},
+    {"command": "start", "description": "Link this phone to your lineman account"},
+    {"command": "language", "description": "Change language (Odia / Hindi / English)"},
+    {"command": "stop", "description": "Unlink this phone"},
+]
+
+
 def _handle_update(upd: dict) -> None:
     if upd.get("callback_query"):
         _handle_callback(upd["callback_query"])
@@ -321,6 +364,8 @@ def _handle_update(upd: dict) -> None:
         _handle_start(chat_id, first_name, parts[1].strip() if len(parts) > 1 else "")
     elif text.split(maxsplit=1)[:1] in (["/stop"], ["/leave"], ["/unlink"]):
         _handle_stop(chat_id)
+    elif text.split(maxsplit=1)[:1] in (["/tickets"], ["/ticket"], ["/work"], ["/jobs"]):
+        _handle_tickets(chat_id)
     elif text.split(maxsplit=1)[:1] == ["/language"]:
         send_message(chat_id, messages.CHOOSE_LANGUAGE, messages.LANG_KEYBOARD)
     elif text in messages.LANG_BUTTONS:
@@ -345,6 +390,7 @@ def _poll_loop() -> None:
         state["bot_username"] = me.get("username")
         log.info("Telegram bot @%s connected", state["bot_username"])
     _call("deleteWebhook")  # getUpdates does not work while a webhook is set
+    _call("setMyCommands", commands=BOT_COMMANDS)   # the menu Telegram shows when he types "/"
     offset = None
     state["running"] = True
     backoff = 2
