@@ -45,8 +45,12 @@ function decisionCard(t) {
       <div><div class="label-small">${who} declined. Reason given</div>
         <div class="msg-box">${esc(t.decline_reason || '(none)')}</div></div>
       <textarea class="input" rows="2" maxlength="500" placeholder="Note (sent to the lineman if you reject the reason)"></textarea>
+      <label class="small" style="display:flex;flex-direction:column;gap:4px">
+        <span class="label-small">Give the job to</span>
+        <select class="input next"><option value="">Automatic: nearest free lineman</option></select>
+      </label>
       <div class="row" style="gap:8px">
-        <button class="btn btn-green" data-a="accept">✓ Accept reason · no penalty, next lineman</button>
+        <button class="btn btn-green" data-a="accept">✓ Accept reason · no penalty, give job to next lineman</button>
         <button class="btn btn-red" data-a="reject">✕ Reject reason · send penalty ticket</button>
       </div>`
   } else if (t.status === 'penalty_review') {
@@ -57,6 +61,10 @@ function decisionCard(t) {
         <span class="mono white pct-out" style="min-width:4ch;font-size:1.2rem">${settings.penalty_min}%</span>
       </div>
       <textarea class="input" rows="2" maxlength="500" placeholder="Note to the lineman (optional)"></textarea>
+      <label class="small" style="display:flex;flex-direction:column;gap:4px">
+        <span class="label-small">Give the job to</span>
+        <select class="input next"><option value="">Automatic: nearest free lineman</option></select>
+      </label>
       <div><button class="btn btn-red" data-a="penalty">Apply ${settings.penalty_min}% deduction</button></div>`
   } else {
     body = `
@@ -79,6 +87,13 @@ function decisionCard(t) {
   if (sel) api.candidates(t.id).then((list) => {
     sel.innerHTML = list.map((c) => `<option value="${c.id}">${esc(c.name)} · ${c.distance_km} km${c.linked ? '' : ' · not on Telegram'}${c.previous_outcome ? ` · ${esc(OUTCOME[c.previous_outcome] || c.previous_outcome)}` : ''}</option>`).join('')
   }).catch((e) => toast(e.message, 'error'))
+  // "Give the job to": automatic (nearest free lineman) or someone the supervisor picks
+  const next = el.querySelector('.next')
+  if (next) api.candidates(t.id).then((list) => {
+    next.insertAdjacentHTML('beforeend', list.filter((c) => c.id !== t.lineman_id).map((c) =>
+      `<option value="${c.id}">${esc(c.name)} · ${c.distance_km} km${c.linked ? '' : ' · not on Telegram'}${c.previous_outcome ? ` · earlier: ${esc(OUTCOME[c.previous_outcome] || c.previous_outcome)}` : ''}</option>`).join(''))
+  }).catch(() => {})
+  const nextId = () => (next && next.value ? Number(next.value) : null)
 
   el.querySelectorAll('[data-a]').forEach((btn) => (btn.onclick = async () => {
     const note = el.querySelector('textarea')?.value.trim() || ''
@@ -88,7 +103,7 @@ function decisionCard(t) {
       if (a === 'penalty') {
         if (!confirm(`Deduct ${pct.value}% from ${t.lineman?.name}'s pay for refusing ${t.wo_number}?\n\nHe will get a text message on Telegram.`)) return
         btn.disabled = true
-        r = await api.penalty(t.id, Number(pct.value), note)
+        r = await api.penalty(t.id, Number(pct.value), note, nextId())
         toast(`${pct.value}% deduction applied${r.telegram_sent ? ' · lineman notified' : ''}. ${nextText(r.next)}`, 'warn')
       } else if (a === 'assign') {
         btn.disabled = true
@@ -96,7 +111,7 @@ function decisionCard(t) {
         toast(`${t.wo_number} assigned to ${r.lineman}${r.telegram_sent ? ' · sent on Telegram' : ' · not reachable on Telegram'}`, 'ok')
       } else {
         btn.disabled = true
-        r = await api.reasonReview(t.id, a, note)
+        r = await api.reasonReview(t.id, a, note, a === 'accept' ? nextId() : null)
         toast(a === 'accept' ? `Reason accepted. ${nextText(r.next)}` : `Reason rejected · penalty ticket sent${r.telegram_sent ? '' : ' (lineman not reachable)'}`, a === 'accept' ? 'ok' : 'warn')
       }
       refresh()

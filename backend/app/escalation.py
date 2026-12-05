@@ -197,11 +197,23 @@ def _send_penalty_ticket(t: dict, note: str) -> bool:
                  wo=t["wo_number"], mins=_mins())
 
 
-def review_reason(ticket_id: int, decision: str, note: str = "") -> dict:
+def _check_next(t: dict, next_lineman_id: int | None) -> None:
+    """The supervisor's pick for the next lineman (None = automatic) must be someone else who exists."""
+    if next_lineman_id is None:
+        return
+    if next_lineman_id == t["lineman_id"]:
+        raise FlowError("Pick a different lineman; this one just declined the job")
+    if not _lineman(next_lineman_id):
+        raise FlowError("Lineman not found")
+
+
+def review_reason(ticket_id: int, decision: str, note: str = "", next_lineman_id: int | None = None) -> dict:
     with _lock:
         t = _ticket(ticket_id)
         if t["status"] != "reason_review":
             raise FlowError(f"{t['wo_number']} is '{t['status']}', there is no reason to verify")
+        if decision == "accept":
+            _check_next(t, next_lineman_id)
         lm = _lineman(t["lineman_id"])
         who = lm["name"] if lm else "lineman"
         if decision == "accept":
@@ -209,7 +221,7 @@ def review_reason(ticket_id: int, decision: str, note: str = "") -> dict:
             db.add_ticket_event(ticket_id, "reason_accepted", note)
             _log(f"{t['wo_number']}: supervisor accepted {who}'s reason. No penalty; finding the next lineman.", t)
             sent = _tell(lm, "reason_accepted", wo=t["wo_number"])
-            nxt = move_to_next_lineman(ticket_id)
+            nxt = move_to_next_lineman(ticket_id, next_lineman_id)
             return {"status": nxt["status"], "telegram_sent": sent, "next": nxt}
         _update_attempt(ticket_id, supervisor_note=note)
         db.add_ticket_event(ticket_id, "reason_rejected", note)
@@ -219,7 +231,7 @@ def review_reason(ticket_id: int, decision: str, note: str = "") -> dict:
         return {"status": "awaiting_response", "telegram_sent": sent}
 
 
-def apply_penalty(ticket_id: int, percent: float, note: str = "") -> dict:
+def apply_penalty(ticket_id: int, percent: float, note: str = "", next_lineman_id: int | None = None) -> dict:
     if not PENALTY_MIN <= percent <= PENALTY_MAX:
         raise FlowError(f"The deduction must be between {PENALTY_MIN:g} and {PENALTY_MAX:g} %")
     percent = round(float(percent), 1)
@@ -227,6 +239,7 @@ def apply_penalty(ticket_id: int, percent: float, note: str = "") -> dict:
         t = _ticket(ticket_id)
         if t["status"] != "penalty_review":
             raise FlowError(f"{t['wo_number']} is '{t['status']}', no penalty is due")
+        _check_next(t, next_lineman_id)
         lm = _lineman(t["lineman_id"])
         sent = _tell(lm, "penalty_applied", extra=f"\n\nNote: {note}" if note else "",
                      wo=t["wo_number"], pct=f"{percent:g}")
@@ -237,7 +250,7 @@ def apply_penalty(ticket_id: int, percent: float, note: str = "") -> dict:
                             + (f" ({note})" if note else ""))
         _log(f"{t['wo_number']}: {percent:g}% pay deduction applied to {lm['name'] if lm else 'lineman'}"
              + ("; lineman notified on Telegram." if sent else "; lineman not reachable on Telegram."), t)
-        nxt = move_to_next_lineman(ticket_id)
+        nxt = move_to_next_lineman(ticket_id, next_lineman_id)
         return {"status": nxt["status"], "telegram_sent": sent, "next": nxt}
 
 
@@ -265,14 +278,23 @@ def candidates(ticket_id: int) -> list[dict]:
     return out
 
 
-def move_to_next_lineman(ticket_id: int) -> dict:
-    """Send the ticket to the next nearest available lineman, or hand it to the supervisor."""
+def move_to_next_lineman(ticket_id: int, lineman_id: int | None = None) -> dict:
+    """Send the ticket to the next lineman: the one the supervisor picked (`lineman_id`), otherwise the
+    nearest free linked lineman not asked yet. With nobody left (or MAX_DECLINES reached and no pick),
+    the supervisor has to assign it personally."""
     from . import agents
     with _lock:
         t = _ticket(ticket_id)
         declines = _declines(ticket_id)
         pool = candidates(ticket_id)
-        if declines >= MAX_DECLINES or not pool:
+        if lineman_id is not None:   # supervisor's choice: goes through the normal Accept / Reject flow
+            lm = _lineman(lineman_id)
+            if not lm:
+                raise FlowError("Lineman not found")
+            tx = db.query_one("SELECT lat, lng FROM transformers WHERE id = ?", (t["transformer_id"],))
+            pool = [{"lineman": lm, "busy": False, "chosen": True,
+                     "distance_km": round(agents.haversine_km(tx["lat"], tx["lng"], lm["base_lat"], lm["base_lng"]), 1)}]
+        elif declines >= MAX_DECLINES or not pool:
             why = (f"{declines} linemen declined" if declines >= MAX_DECLINES
                    else "no other linked lineman is available nearby")
             db.update_row("tickets", "id", ticket_id, {"response_due_at": None})
@@ -290,8 +312,9 @@ def move_to_next_lineman(ticket_id: int) -> dict:
         _open_attempt(t, lm["id"])
         db.add_ticket_event(ticket_id, "reassigned", f"{prev['name'] if prev else '?'} → {lm['name']} "
                             f"(attempt {t['attempt_no']} of {MAX_DECLINES}, {pick['distance_km']} km)")
-        _log(f"{t['wo_number']}: sent to {lm['name']} ({pick['distance_km']} km away), "
-             f"lineman {t['attempt_no']} of {MAX_DECLINES}.", t)
+        _log(f"{t['wo_number']}: sent to {lm['name']} ({pick['distance_km']} km away"
+             + (", chosen by the supervisor" if pick.get("chosen") else ", nearest free lineman")
+             + f"), lineman {t['attempt_no']} of {MAX_DECLINES}.", t)
         db.set_ticket_status(ticket_id, "assigned")
         agents.deliver_ticket(ticket_id)
         return {"status": _ticket(ticket_id)["status"], "lineman": lm["name"], "distance_km": pick["distance_km"]}

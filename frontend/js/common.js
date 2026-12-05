@@ -41,8 +41,8 @@ export const api = {
     return request(`/api/tickets/${id}/simulate-photo`, { method: 'POST', form })
   },
   respond: (id, action, reason = '') => request(`/api/tickets/${id}/respond`, { method: 'POST', body: { action, reason } }),
-  reasonReview: (id, decision, note) => request(`/api/tickets/${id}/reason-review`, { method: 'POST', body: { decision, note } }),
-  penalty: (id, percent, note) => request(`/api/tickets/${id}/penalty`, { method: 'POST', body: { percent, note } }),
+  reasonReview: (id, decision, note, next_lineman_id = null) => request(`/api/tickets/${id}/reason-review`, { method: 'POST', body: { decision, note, next_lineman_id } }),
+  penalty: (id, percent, note, next_lineman_id = null) => request(`/api/tickets/${id}/penalty`, { method: 'POST', body: { percent, note, next_lineman_id } }),
   assign: (id, lineman_id, note) => request(`/api/tickets/${id}/assign`, { method: 'POST', body: { lineman_id, note } }),
   candidates: (id) => request(`/api/tickets/${id}/candidates`),
   penalties: () => request('/api/penalties'),

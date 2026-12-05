@@ -24,11 +24,13 @@ class RespondIn(BaseModel):
 class ReasonReviewIn(BaseModel):
     decision: Literal["accept", "reject"]
     note: str = Field("", max_length=500)
+    next_lineman_id: int | None = None   # who gets the job next; None = nearest free lineman
 
 
 class PenaltyIn(BaseModel):
     percent: float = Field(..., ge=escalation.PENALTY_MIN, le=escalation.PENALTY_MAX)
     note: str = Field("", max_length=500)
+    next_lineman_id: int | None = None   # who gets the job next; None = nearest free lineman
 
 
 class AssignIn(BaseModel):
@@ -99,13 +101,13 @@ def respond(ticket_id: int, body: RespondIn):
 @router.post("/{ticket_id}/reason-review", dependencies=[Depends(require_reviewer)])
 def reason_review(ticket_id: int, body: ReasonReviewIn):
     _get(ticket_id)
-    return _flow(escalation.review_reason, ticket_id, body.decision, body.note.strip())
+    return _flow(escalation.review_reason, ticket_id, body.decision, body.note.strip(), body.next_lineman_id)
 
 
 @router.post("/{ticket_id}/penalty", dependencies=[Depends(require_reviewer)])
 def penalty(ticket_id: int, body: PenaltyIn):
     _get(ticket_id)
-    return _flow(escalation.apply_penalty, ticket_id, body.percent, body.note.strip())
+    return _flow(escalation.apply_penalty, ticket_id, body.percent, body.note.strip(), body.next_lineman_id)
 
 
 @router.post("/{ticket_id}/assign", dependencies=[Depends(require_reviewer)])
