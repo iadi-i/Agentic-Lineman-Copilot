@@ -95,7 +95,8 @@ def assign_candidates(ticket_id: int):
     tx = db.query_one("SELECT lat, lng FROM transformers WHERE id = ?", (t["transformer_id"],))
     asked = {a["lineman_id"]: a["outcome"] for a in escalation.attempts_for(ticket_id)}
     out = []
-    for lm in db.query_all("SELECT id, name, base_village, base_lat, base_lng, telegram_chat_id FROM linemen"):
+    for lm in db.query_all("SELECT id, name, base_village, base_lat, base_lng, telegram_chat_id FROM linemen"
+                           f" WHERE {db.ACTIVE_LINEMAN}"):
         out.append({"id": lm["id"], "name": lm["name"], "base_village": lm["base_village"],
                     "linked": lm["telegram_chat_id"] is not None, "previous_outcome": asked.get(lm["id"]),
                     "distance_km": round(agents.haversine_km(tx["lat"], tx["lng"], lm["base_lat"], lm["base_lng"]), 1)})

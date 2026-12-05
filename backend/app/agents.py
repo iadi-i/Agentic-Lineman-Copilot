@@ -72,7 +72,7 @@ def haversine_km(lat1, lng1, lat2, lng2) -> float:
 
 def nearest_lineman(tx: dict) -> tuple[dict, float]:
     # Prefer linemen linked to Telegram, so someone who has left (unlinked) gets no new work.
-    everyone = db.query_all("SELECT * FROM linemen")
+    everyone = db.query_all(f"SELECT * FROM linemen WHERE {db.ACTIVE_LINEMAN}")
     pool = [lm for lm in everyone if lm["telegram_chat_id"]] or everyone
     best = min(pool,
                key=lambda lm: haversine_km(tx["lat"], tx["lng"], lm["base_lat"], lm["base_lng"]))
@@ -206,6 +206,8 @@ def reassign_open_tickets(from_id: int, to_id: int) -> int:
     dst = db.query_one("SELECT * FROM linemen WHERE id = ?", (to_id,))
     if not src or not dst or from_id == to_id:
         raise ValueError("Choose two different linemen.")
+    if db.lineman_status(dst) != "active":
+        raise ValueError(f"{dst['name']} is not approved yet.")
     moved = 0
     for t in db.query_all("SELECT * FROM tickets WHERE lineman_id = ? AND status != 'closed'", (from_id,)):
         db.update_row("tickets", "id", t["id"], {"lineman_id": to_id, "language": messages.lang_of(dst),

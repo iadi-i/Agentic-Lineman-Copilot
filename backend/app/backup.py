@@ -258,7 +258,7 @@ def free_linemen(t: dict) -> list[dict]:
     tx = db.query_one("SELECT * FROM transformers WHERE id = ?", (t["transformer_id"],))
     on_ticket = {r["lineman_id"] for r in db.query_all("SELECT lineman_id FROM ticket_crew WHERE ticket_id = ?", (t["id"],))}
     exclude = _busy_lineman_ids() | on_ticket | {t["lineman_id"]}
-    everyone = db.query_all("SELECT * FROM linemen")
+    everyone = db.query_all(f"SELECT * FROM linemen WHERE {db.ACTIVE_LINEMAN}")
     # Only linemen on Telegram can be told to go; if nobody uses Telegram (local demo) use everyone.
     pool = [lm for lm in everyone if lm["telegram_chat_id"]] if any(lm["telegram_chat_id"] for lm in everyone) else everyone
     out = []

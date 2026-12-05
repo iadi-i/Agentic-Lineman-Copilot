@@ -301,6 +301,59 @@ REPLIES = {
         "en": "Supervisor's note: {note}",
         "hi": "सुपरवाइज़र की टिप्पणी: {note}",
         "or": "ସୁପରଭାଇଜରଙ୍କ ମନ୍ତବ୍ୟ: {note}"},
+    # ---- New lineman registration (registration.py)
+    "reg_hint": {
+        "en": "New lineman? Tap 📝 Register below. A supervisor will approve you.",
+        "hi": "नए लाइनमैन हैं? नीचे 📝 Register दबाइए। सुपरवाइज़र आपको मंज़ूरी देंगे।",
+        "or": "ନୂଆ ଲାଇନମ୍ୟାନ? ତଳେ 📝 Register ଦବାନ୍ତୁ। ସୁପରଭାଇଜର ଆପଣଙ୍କୁ ମଞ୍ଜୁରି ଦେବେ।"},
+    "reg_ask_name": {
+        "en": "Registration as a new lineman. Please type your full name.",
+        "hi": "नए लाइनमैन का पंजीकरण। कृपया अपना पूरा नाम लिखें।",
+        "or": "ନୂଆ ଲାଇନମ୍ୟାନ ପଞ୍ଜୀକରଣ। ଦୟାକରି ଆପଣଙ୍କ ପୂରା ନାମ ଲେଖନ୍ତୁ।"},
+    "reg_bad_name": {
+        "en": "Please type your name using letters only (2 to 60 characters).",
+        "hi": "कृपया केवल अक्षरों में अपना नाम लिखें (2 से 60 अक्षर)।",
+        "or": "ଦୟାକରି କେବଳ ଅକ୍ଷରରେ ଆପଣଙ୍କ ନାମ ଲେଖନ୍ତୁ (2 ରୁ 60 ଅକ୍ଷର)।"},
+    "reg_ask_phone": {
+        "en": "Thank you, {name}. Tap 📱 Share my phone number, or type your 10-digit mobile number.",
+        "hi": "धन्यवाद, {name}। 📱 Share my phone number दबाइए, या अपना 10 अंकों का मोबाइल नंबर लिखिए।",
+        "or": "ଧନ୍ୟବାଦ, {name}। 📱 Share my phone number ଦବାନ୍ତୁ, କିମ୍ବା ଆପଣଙ୍କ 10 ଅଙ୍କର ମୋବାଇଲ ନମ୍ବର ଲେଖନ୍ତୁ।"},
+    "reg_bad_phone": {
+        "en": "That does not look like a phone number. Please send 10 to 13 digits, or tap 📱 Share my phone number.",
+        "hi": "यह फोन नंबर नहीं लगता। कृपया 10 से 13 अंक भेजें, या 📱 Share my phone number दबाएँ।",
+        "or": "ଏହା ଫୋନ୍ ନମ୍ବର ପରି ଲାଗୁନାହିଁ। ଦୟାକରି 10 ରୁ 13 ଅଙ୍କ ପଠାନ୍ତୁ, କିମ୍ବା 📱 Share my phone number ଦବାନ୍ତୁ।"},
+    "reg_ask_place": {
+        "en": "Where are you based? Tap 📍 Share my location, or type your village or area name.",
+        "hi": "आप कहाँ रहते/तैनात हैं? 📍 Share my location दबाइए, या अपने गाँव या इलाके का नाम लिखिए।",
+        "or": "ଆପଣ କେଉଁଠି ରହନ୍ତି/କାମ କରନ୍ତି? 📍 Share my location ଦବାନ୍ତୁ, କିମ୍ବା ଆପଣଙ୍କ ଗାଁ ବା ଅଞ୍ଚଳର ନାମ ଲେଖନ୍ତୁ।"},
+    "reg_confirm": {
+        "en": "Please check your details:\nName: {name}\nPhone: {phone}\nBase: {place}\nLanguage: {lang}\n\nTap ✅ Submit to send them to the supervisor.",
+        "hi": "कृपया अपनी जानकारी जाँचें:\nनाम: {name}\nफोन: {phone}\nस्थान: {place}\nभाषा: {lang}\n\nसुपरवाइज़र को भेजने के लिए ✅ Submit दबाएँ।",
+        "or": "ଦୟାକରି ଆପଣଙ୍କ ବିବରଣୀ ଯାଞ୍ଚ କରନ୍ତୁ:\nନାମ: {name}\nଫୋନ୍: {phone}\nସ୍ଥାନ: {place}\nଭାଷା: {lang}\n\nସୁପରଭାଇଜରଙ୍କୁ ପଠାଇବାକୁ ✅ Submit ଦବାନ୍ତୁ।"},
+    "reg_sent": {
+        "en": "Registration sent. A supervisor will check and approve it. You will not get work orders until you are approved.",
+        "hi": "पंजीकरण भेज दिया गया। सुपरवाइज़र इसकी जाँच करके मंज़ूरी देंगे। मंज़ूरी मिलने तक आपको काम के आदेश नहीं मिलेंगे।",
+        "or": "ପଞ୍ଜୀକରଣ ପଠାଗଲା। ସୁପରଭାଇଜର ଯାଞ୍ଚ କରି ମଞ୍ଜୁରି ଦେବେ। ମଞ୍ଜୁରି ନ ମିଳିବା ପର୍ଯ୍ୟନ୍ତ ଆପଣଙ୍କୁ କାମ ଆଦେଶ ମିଳିବ ନାହିଁ।"},
+    "reg_pending": {
+        "en": "Your registration is waiting for the supervisor's approval. Work orders will start after you are approved.",
+        "hi": "आपका पंजीकरण सुपरवाइज़र की मंज़ूरी का इंतज़ार कर रहा है। मंज़ूरी के बाद काम के आदेश आने लगेंगे।",
+        "or": "ଆପଣଙ୍କ ପଞ୍ଜୀକରଣ ସୁପରଭାଇଜରଙ୍କ ମଞ୍ଜୁରି ପାଇଁ ଅପେକ୍ଷା କରୁଛି। ମଞ୍ଜୁରି ପରେ କାମ ଆଦେଶ ଆସିବା ଆରମ୍ଭ ହେବ।"},
+    "reg_already": {
+        "en": "This phone is already registered as {name}. Send /tickets to see your work orders.",
+        "hi": "यह फोन पहले से {name} के नाम से पंजीकृत है। अपने काम के आदेश देखने के लिए /tickets भेजें।",
+        "or": "ଏହି ଫୋନ୍ ପୂର୍ବରୁ {name} ନାମରେ ପଞ୍ଜୀକୃତ। ଆପଣଙ୍କ କାମ ଆଦେଶ ଦେଖିବାକୁ /tickets ପଠାନ୍ତୁ।"},
+    "reg_cancelled": {
+        "en": "Registration cancelled. Send /register to start again.",
+        "hi": "पंजीकरण रद्द किया गया। फिर से शुरू करने के लिए /register भेजें।",
+        "or": "ପଞ୍ଜୀକରଣ ବାତିଲ ହେଲା। ପୁଣି ଆରମ୍ଭ କରିବାକୁ /register ପଠାନ୍ତୁ।"},
+    "reg_approved": {
+        "en": "✅ Welcome to the team, {name}! The supervisor approved your registration (lineman ID {id}). Work orders will now come here. Send /tickets any time to see them.",
+        "hi": "✅ टीम में स्वागत है, {name}! सुपरवाइज़र ने आपका पंजीकरण मंज़ूर किया (लाइनमैन ID {id})। अब काम के आदेश यहीं आएँगे। उन्हें देखने के लिए कभी भी /tickets भेजें।",
+        "or": "✅ ଦଳକୁ ସ୍ୱାଗତ, {name}! ସୁପରଭାଇଜର ଆପଣଙ୍କ ପଞ୍ଜୀକରଣ ମଞ୍ଜୁର କଲେ (ଲାଇନମ୍ୟାନ ID {id})। ବର୍ତ୍ତମାନ କାମ ଆଦେଶ ଏଠାକୁ ଆସିବ। ଦେଖିବାକୁ ଯେକୌଣସି ସମୟରେ /tickets ପଠାନ୍ତୁ।"},
+    "reg_rejected": {
+        "en": "The supervisor did not approve your registration. You will not get work orders. You can contact the office or send /register again.",
+        "hi": "सुपरवाइज़र ने आपका पंजीकरण मंज़ूर नहीं किया। आपको काम के आदेश नहीं मिलेंगे। आप दफ़्तर से संपर्क कर सकते हैं या फिर से /register भेज सकते हैं।",
+        "or": "ସୁପରଭାଇଜର ଆପଣଙ୍କ ପଞ୍ଜୀକରଣ ମଞ୍ଜୁର କଲେ ନାହିଁ। ଆପଣଙ୍କୁ କାମ ଆଦେଶ ମିଳିବ ନାହିଁ। ଆପଣ ଅଫିସ୍ ସହ ଯୋଗାଯୋଗ କରିପାରିବେ କିମ୍ବା ପୁଣି /register ପଠାଇପାରିବେ।"},
     "unknown_user": {
         "en": "Hello! I could not match you to a lineman. Send /start followed by your lineman ID, e.g. /start 1\n{roster}",
         "hi": "नमस्ते! आप किसी लाइनमैन से मेल नहीं खाए। अपना लाइनमैन ID लिखकर /start भेजें, जैसे /start 1\n{roster}",

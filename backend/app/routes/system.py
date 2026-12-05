@@ -2,9 +2,11 @@
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import BaseModel
+from typing import Literal
 
-from .. import agents, database as db, escalation, messages, storage, telegram_bot
+from pydantic import BaseModel, Field
+
+from .. import agents, database as db, escalation, messages, registration, storage, telegram_bot
 from ..auth import require_reviewer, verify
 
 router = APIRouter(prefix="/api", tags=["system"])
@@ -14,9 +16,68 @@ class PinIn(BaseModel):
     pin: str
 
 
+class LinemanIn(BaseModel):
+    name: str = Field(..., min_length=2, max_length=60)
+    phone: str = Field("", max_length=20)
+    language: Literal["odia", "hindi", "english"]
+    base_village: str = Field(..., min_length=1, max_length=60)
+
+
+class ApproveIn(BaseModel):
+    name: str | None = Field(None, min_length=2, max_length=60)
+    phone: str | None = Field(None, max_length=20)
+    language: Literal["odia", "hindi", "english"] | None = None
+    base_village: str | None = Field(None, max_length=60)
+
+
+class RejectIn(BaseModel):
+    note: str = Field("", max_length=300)
+
+
+def _reg(fn, *args):
+    try:
+        return fn(*args)
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+    except registration.RegistrationError as e:
+        raise HTTPException(409, str(e))
+
+
+@router.get("/villages")
+def list_villages():
+    """Places a lineman can be based at (villages / localities with transformers)."""
+    return registration.villages()
+
+
+@router.get("/linemen/registrations")
+def list_registrations():
+    """New linemen who registered on Telegram and wait for approval."""
+    return registration.pending()
+
+
+@router.post("/linemen", status_code=201, dependencies=[Depends(require_reviewer)])
+def add_lineman(body: LinemanIn):
+    """Supervisor adds a lineman (active at once; no limit on how many). He links Telegram with /start <ID>."""
+    lm = _reg(registration.add_by_supervisor, body.name, body.phone.strip() or None, body.language, body.base_village)
+    return {"id": lm["id"], "name": lm["name"], "start_command": f"/start {lm['id']}"}
+
+
+@router.post("/linemen/{lineman_id}/approve", dependencies=[Depends(require_reviewer)])
+def approve_lineman(lineman_id: int, body: ApproveIn):
+    lm = _reg(registration.approve, lineman_id, body.name, body.phone, body.language, body.base_village)
+    return {"id": lm["id"], "name": lm["name"], "status": "active", "telegram_sent": lm["telegram_sent"]}
+
+
+@router.post("/linemen/{lineman_id}/reject", dependencies=[Depends(require_reviewer)])
+def reject_lineman(lineman_id: int, body: RejectIn):
+    return _reg(registration.reject, lineman_id, body.note)
+
+
 @router.get("/linemen")
 def list_linemen():
-    rows = db.query_all("SELECT id, name, phone, language, chat_lang, base_village, linked_at, telegram_chat_id FROM linemen")
+    """Active linemen (the ones who get work). Pending registrations: GET /api/linemen/registrations."""
+    rows = db.query_all("SELECT id, name, phone, language, chat_lang, base_village, linked_at, telegram_chat_id, registered_via"
+                        f" FROM linemen WHERE {db.ACTIVE_LINEMAN} ORDER BY id")
     for r in rows:
         r["linked"] = r.pop("telegram_chat_id") is not None  # chat ids stay server-side
         r["language"] = messages.lang_of(r)                    # the language he chose in Telegram, if any
@@ -88,7 +149,9 @@ def stats():
         " (SELECT COUNT(*) FROM tickets WHERE status='awaiting_response') AS awaiting_response,"
         " (SELECT COUNT(*) FROM backup_requests WHERE status='pending') AS backup_pending,"
         " (SELECT COUNT(*) FROM tickets WHERE status='closed' AND updated_at >= ?) AS closed_today,"
-        " (SELECT COUNT(*) FROM linemen WHERE telegram_chat_id IS NOT NULL) AS linemen_linked", (today,))
+        " (SELECT COUNT(*) FROM linemen WHERE status = 'pending') AS pending_registrations,"
+        f" (SELECT COUNT(*) FROM linemen WHERE telegram_chat_id IS NOT NULL AND {db.ACTIVE_LINEMAN}) AS linemen_linked",
+        (today,))
     return {
         **{k: int(v) for k, v in c.items()},
         "storage": {"database": "Supabase Postgres" if db.IS_PG else "SQLite (local)",

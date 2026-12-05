@@ -53,6 +53,11 @@ export const api = {
   backupDispatch: (id) => request(`/api/backup-requests/${id}/dispatch`, { method: 'POST' }),
   backupClose: (id, note = '') => request(`/api/backup-requests/${id}/close`, { method: 'POST', body: { note } }),
   linemen: () => request('/api/linemen'),
+  registrations: () => request('/api/linemen/registrations'),
+  villages: () => request('/api/villages'),
+  addLineman: (body) => request('/api/linemen', { method: 'POST', body }),
+  approveLineman: (id, body) => request(`/api/linemen/${id}/approve`, { method: 'POST', body }),
+  rejectLineman: (id, note) => request(`/api/linemen/${id}/reject`, { method: 'POST', body: { note } }),
   unlinkLineman: (id) => request(`/api/linemen/${id}/unlink`, { method: 'POST' }),
   reassignLineman: (id, to) => request(`/api/linemen/${id}/reassign`, { method: 'POST', body: { to_lineman_id: to } }),
   agentLog: (limit = 100) => request(`/api/agent-log?limit=${limit}`),
@@ -295,7 +300,7 @@ export function initShell(active, title) {
       <a class="brand" href="index.html"><img class="brand-icon" src="img/logo.svg" alt="" width="40" height="40">
         <span><div class="brand-title">Bidyut Rakshak</div><div class="brand-sub">Predict. Prevent. Power on.</div></span></a>
       <nav class="nav" aria-label="Main">${NAV.map(([group, items]) => `${group ? `<div class="nav-label">${group}</div>` : ''}${items.map(([href, label, ic]) =>
-        `<a href="${href}" class="${href === active ? 'active' : ''}" ${href === active ? 'aria-current="page"' : ''}>${icon(ic)}<span>${label}</span>${href === 'review.html' ? '<span class="count hidden" id="pending-count"></span>' : ''}${href === 'responses.html' ? '<span class="count hidden" id="supervisor-count"></span>' : ''}</a>`).join('')}`).join('')}</nav>
+        `<a href="${href}" class="${href === active ? 'active' : ''}" ${href === active ? 'aria-current="page"' : ''}>${icon(ic)}<span>${label}</span>${href === 'review.html' ? '<span class="count hidden" id="pending-count"></span>' : ''}${href === 'responses.html' ? '<span class="count hidden" id="supervisor-count"></span>' : ''}${href === 'linemen.html' ? '<span class="count hidden" id="team-count"></span>' : ''}</a>`).join('')}`).join('')}</nav>
       <div class="side-foot">
         <a class="side-card" href="dashboard.html" title="Open the dashboard">
           <div class="side-title"><span class="live-dot"></span>Fleet health</div>
@@ -343,6 +348,7 @@ export function initShell(active, title) {
 
   let offline = false
   let backupSeen = null
+  let regSeen = null
   let photosWaiting = 0
   const updateReviewCount = () => {
     const c = $('#pending-count')
@@ -358,6 +364,11 @@ export function initShell(active, title) {
     if (sc) { sc.textContent = latestStats.needs_supervisor || 0; sc.classList.toggle('hidden', !latestStats.needs_supervisor) }
     if (backupSeen != null && latestStats.backup_pending > backupSeen) toast('👷 A lineman asked for more linemen. See Photo review → Backup requests.', 'warn')
     backupSeen = latestStats.backup_pending ?? 0
+    const regs = latestStats.pending_registrations || 0
+    if (regSeen != null && regs > regSeen) toast('🆕 A new lineman is registering from Telegram. Open Field team to approve or reject.', 'warn')
+    regSeen = regs
+    const tc = $('#team-count')
+    if (tc) { tc.textContent = regs; tc.classList.toggle('hidden', !regs) }
     updateReviewCount()
     offline = false
   }, POLL_MS, () => {

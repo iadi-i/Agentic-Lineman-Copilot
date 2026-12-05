@@ -205,6 +205,8 @@ def _check_next(t: dict, next_lineman_id: int | None) -> None:
         raise FlowError("Pick a different lineman; this one just declined the job")
     if not _lineman(next_lineman_id):
         raise FlowError("Lineman not found")
+    if db.lineman_status(_lineman(next_lineman_id)) != "active":
+        raise FlowError("That lineman is not approved yet")
 
 
 def review_reason(ticket_id: int, decision: str, note: str = "", next_lineman_id: int | None = None) -> dict:
@@ -269,7 +271,7 @@ def candidates(ticket_id: int) -> list[dict]:
     busy = {r["lineman_id"] for r in db.query_all(
         f"SELECT DISTINCT lineman_id FROM tickets WHERE status IN ({marks}) AND id != ?", (*BUSY_STATUSES, ticket_id))}
     out = []
-    for lm in db.query_all("SELECT * FROM linemen WHERE telegram_chat_id IS NOT NULL"):
+    for lm in db.query_all(f"SELECT * FROM linemen WHERE telegram_chat_id IS NOT NULL AND {db.ACTIVE_LINEMAN}"):
         if lm["id"] in asked:
             continue
         km = agents.haversine_km(tx["lat"], tx["lng"], lm["base_lat"], lm["base_lng"])
@@ -336,6 +338,8 @@ def supervisor_assign(ticket_id: int, lineman_id: int, note: str = "") -> dict:
         lm = _lineman(lineman_id)
         if not lm:
             raise FlowError("Lineman not found")
+        if db.lineman_status(lm) != "active":
+            raise FlowError(f"{lm['name']} is not approved yet")
         _close_attempt(ticket_id, "overridden", supervisor_note="supervisor assigned the job personally")
         db.update_row("tickets", "id", ticket_id, {
             "lineman_id": lm["id"], "language": messages.lang_of(lm), "supervisor_assigned": 1, "notice_level": 0,

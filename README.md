@@ -201,6 +201,15 @@ Every work order must be **accepted** before a repair photo counts (`backend/app
 
 API: `POST /api/tickets/{id}/respond` (record the lineman's answer from the website), `/reason-review`, `/penalty`, `/assign`; `GET /api/tickets/{id}/candidates`, `/api/penalties`. Statuses: `awaiting_response`, `reason_review`, `penalty_review`, `supervisor_assign`.
 
+## New linemen (registration and Add lineman)
+
+There is no limit on how many linemen can join (`backend/app/registration.py`).
+
+- **From his own phone (Telegram):** a phone the bot does not know gets a **📝 Register as a new lineman** button; `/register` is also in the bot menu. He picks his language, then gives his full name, his phone number (📱 share button or typed) and his base (📍 share location or type the village), and taps ✅ Submit. He is saved as a **pending** lineman. Until a supervisor approves him he gets **no** work orders, weather alerts, hand-overs or backup jobs; any message to the bot gets *"waiting for approval"*.
+- **Supervisor:** every page shows a toast when someone registers, and **Field team** shows a count badge and the **Registration requests** cards. The supervisor can correct the name, phone, language and base village, then **Approve** (he is told on Telegram, in his language, and starts getting work) or **Reject** with a note (he is told and unlinked, and can register again). A typed place that is not a known village must be mapped to one before approval. A warning shows if the phone number already belongs to a lineman.
+- **➕ Add lineman** (Field team): the supervisor adds someone directly (active at once). He links his phone by sending `/start <ID>` to the bot.
+- API: `GET /api/linemen/registrations`, `GET /api/villages`, `POST /api/linemen` 🔒, `POST /api/linemen/{id}/approve` 🔒, `POST /api/linemen/{id}/reject` 🔒. `GET /api/linemen` lists active linemen only. New columns on `linemen` (`status` = `active` / `pending` / `rejected`, `registered_at`, `registered_via`, `approved_at`, `registration_note`) are added on start-up; existing linemen stay active.
+
 ## Backup requests ("Need more linemen")
 
 A lineman who finds the job is too big for one person can ask for more linemen from Telegram (`backend/app/backup.py`).

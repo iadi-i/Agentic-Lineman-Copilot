@@ -207,6 +207,22 @@ TICKET_MIGRATIONS = {
 }
 
 
+# Columns added to `linemen` for self-registration (registration.py). Existing linemen become 'active'.
+LINEMEN_MIGRATIONS = {
+    "status": "TEXT DEFAULT 'active'",     # active | pending (registered, waiting for approval) | rejected
+    "registered_at": "TEXT",
+    "registered_via": "TEXT",             # telegram | supervisor
+    "approved_at": "TEXT",
+    "registration_note": "TEXT",
+}
+# Only active linemen get work orders, alerts and backup jobs.
+ACTIVE_LINEMAN = "COALESCE(status, 'active') = 'active'"
+
+
+def lineman_status(lm: dict | None) -> str | None:
+    return (lm.get("status") or "active") if lm else None
+
+
 def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
@@ -267,6 +283,7 @@ def init_db() -> None:
     if IS_PG:  # migration: language each lineman picked in Telegram ('or' / 'hi' / 'en')
         statements.append("ALTER TABLE linemen ADD COLUMN IF NOT EXISTS chat_lang TEXT")
         statements += [f"ALTER TABLE tickets ADD COLUMN IF NOT EXISTS {c} {t}" for c, t in TICKET_MIGRATIONS.items()]
+        statements += [f"ALTER TABLE linemen ADD COLUMN IF NOT EXISTS {c} {t}" for c, t in LINEMEN_MIGRATIONS.items()]
 
     def run(c):
         for s in statements:
@@ -275,6 +292,9 @@ def init_db() -> None:
             cols = [r[1] for r in c.execute("PRAGMA table_info(linemen)").fetchall()]
             if "chat_lang" not in cols:
                 c.execute("ALTER TABLE linemen ADD COLUMN chat_lang TEXT")
+            for col, typ in LINEMEN_MIGRATIONS.items():
+                if col not in cols:
+                    c.execute(f"ALTER TABLE linemen ADD COLUMN {col} {typ}")
             tcols = [r[1] for r in c.execute("PRAGMA table_info(tickets)").fetchall()]
             for col, typ in TICKET_MIGRATIONS.items():
                 if col not in tcols:

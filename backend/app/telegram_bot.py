@@ -150,19 +150,26 @@ def _link(lineman: dict, chat_id: int) -> None:
 
 
 def _handle_start(chat_id: int, first_name: str, arg: str) -> None:
+    _pending_register.pop(chat_id, None)
+    mine = _lineman_by_chat(chat_id)
+    if mine and db.lineman_status(mine) == "pending":
+        say(chat_id, "reg_pending", messages.lang_of(mine), REMOVE_KEYBOARD)
+        return
     lineman = None
     if arg.isdigit():
-        lineman = db.query_one("SELECT * FROM linemen WHERE id = ?", (int(arg),))
+        lineman = db.query_one(f"SELECT * FROM linemen WHERE id = ? AND {db.ACTIVE_LINEMAN}", (int(arg),))
     if not lineman and first_name:
-        for lm in db.query_all("SELECT * FROM linemen"):
+        for lm in db.query_all(f"SELECT * FROM linemen WHERE {db.ACTIVE_LINEMAN}"):
             if lm["name"].split()[0].lower() == first_name.strip().lower():
                 lineman = lm
                 break
     if not lineman:
         lineman = _lineman_by_chat(chat_id)  # already linked earlier
     if not lineman:
-        roster = "\n".join(f"  {lm['id']} - {lm['name']}" for lm in db.query_all("SELECT id, name FROM linemen"))
-        send_message(chat_id, messages.reply("unknown_user", None, roster=roster))
+        roster = "\n".join(f"  {lm['id']} - {lm['name']}"
+                           for lm in db.query_all(f"SELECT id, name FROM linemen WHERE {db.ACTIVE_LINEMAN} ORDER BY id"))
+        send_message(chat_id, messages.reply("unknown_user", None, roster=roster) + "\n\n"
+                     + messages.reply("reg_hint", None), REGISTER_BUTTON)
         return
 
     _link(lineman, chat_id)
@@ -264,8 +271,14 @@ def _handle_callback(cq: dict) -> None:
         tid, level = int(tid), int(level)
     except ValueError:
         return
+    if action in ("reg", "rgs", "rgc"):
+        _register_callback(chat_id, msg_id, action)
+        return
     if not lineman:
         send_message(chat_id, "Please press Start (/start) first so I know who you are.")
+        return
+    if db.lineman_status(lineman) != "active":
+        say(chat_id, "reg_pending", messages.lang_of(lineman))
         return
     lang = messages.lang_of(lineman)
 
@@ -515,10 +528,111 @@ def _handle_backup_message(chat_id: int, msg: dict, text: str) -> None:
         _backup_submit(chat_id, lineman)
 
 
+# ------------------------------------------------- New lineman registration (registration.py)
+REGISTER_WAIT_SECONDS = 1800
+REGISTER_BUTTON = {"inline_keyboard": [[{"text": "📝 Register as a new lineman", "callback_data": "reg:0:0"}]]}
+_pending_register: dict[int, dict] = {}   # chat_id -> {step: lang|name|phone|place|confirm, lang, name, phone, place, lat, lng, at}
+
+
+def _reg_lang(st: dict) -> str:
+    return messages.CODE_NAME.get(st.get("lang") or "en", "english")
+
+
+def _register_start(chat_id: int) -> None:
+    lm = _lineman_by_chat(chat_id)
+    if lm and db.lineman_status(lm) == "active":
+        say(chat_id, "reg_already", messages.lang_of(lm), REMOVE_KEYBOARD, name=lm["name"])
+        return
+    if lm and db.lineman_status(lm) == "pending":
+        say(chat_id, "reg_pending", messages.lang_of(lm), REMOVE_KEYBOARD)
+        return
+    _pending_register[chat_id] = {"step": "lang", "at": time.time()}
+    send_message(chat_id, messages.CHOOSE_LANGUAGE, messages.LANG_KEYBOARD)
+
+
+def _register_message(chat_id: int, msg: dict, text: str) -> None:
+    from . import registration
+    st = _pending_register.get(chat_id)
+    if not st:
+        return
+    if time.time() - st["at"] > REGISTER_WAIT_SECONDS:
+        _pending_register.pop(chat_id, None)
+        _register_start(chat_id)
+        return
+    st["at"] = time.time()
+    lang = _reg_lang(st)
+    if st["step"] == "lang":
+        if text not in messages.LANG_BUTTONS:
+            send_message(chat_id, messages.CHOOSE_LANGUAGE, messages.LANG_KEYBOARD)
+            return
+        st["lang"], st["step"] = messages.LANG_BUTTONS[text], "name"
+        say(chat_id, "reg_ask_name", _reg_lang(st), REMOVE_KEYBOARD)
+    elif st["step"] == "name":
+        name = registration.clean_name(text)
+        if not name:
+            say(chat_id, "reg_bad_name", lang)
+            return
+        st["name"], st["step"] = name, "phone"
+        kb = {"keyboard": [[{"text": "📱 Share my phone number", "request_contact": True}]],
+              "resize_keyboard": True, "one_time_keyboard": True}
+        say(chat_id, "reg_ask_phone", lang, kb, name=name.split()[0])
+    elif st["step"] == "phone":
+        phone = registration.clean_phone((msg.get("contact") or {}).get("phone_number") or text)
+        if not phone:
+            say(chat_id, "reg_bad_phone", lang)
+            return
+        st["phone"], st["step"] = phone, "place"
+        kb = {"keyboard": [[{"text": "📍 Share my location", "request_location": True}]],
+              "resize_keyboard": True, "one_time_keyboard": True}
+        say(chat_id, "reg_ask_place", lang, kb)
+    elif st["step"] == "place":
+        loc = msg.get("location")
+        if loc:
+            st["lat"], st["lng"] = loc["latitude"], loc["longitude"]
+            v, km = registration.nearest_village(st["lat"], st["lng"])
+            st["place"] = v["name"] if km < 3 else f"near {v['name']} ({km:.0f} km)"
+        elif text:
+            st["place"], st["lat"], st["lng"] = text[:60], None, None
+        else:
+            say(chat_id, "reg_ask_place", lang)
+            return
+        st["step"] = "confirm"
+        lang_label = {"or": "ଓଡ଼ିଆ", "hi": "हिन्दी", "en": "English"}[st["lang"]]
+        send_message(chat_id, messages.reply("reg_confirm", lang, name=st["name"], phone=st["phone"],
+                                             place=st["place"], lang=lang_label), REMOVE_KEYBOARD)
+        send_message(chat_id, "✅ / ✖", {"inline_keyboard": [[{"text": "✅ Submit", "callback_data": "rgs:0:0"},
+                                                             {"text": "✖ Cancel", "callback_data": "rgc:0:0"}]]})
+    else:   # waiting for Submit / Cancel
+        send_message(chat_id, "✅ / ✖", {"inline_keyboard": [[{"text": "✅ Submit", "callback_data": "rgs:0:0"},
+                                                             {"text": "✖ Cancel", "callback_data": "rgc:0:0"}]]})
+
+
+def _register_callback(chat_id: int, msg_id: int | None, action: str) -> None:
+    from . import registration
+    if msg_id and action != "reg":
+        _call("editMessageReplyMarkup", chat_id=chat_id, message_id=msg_id, reply_markup={"inline_keyboard": []})
+    if action == "reg":
+        _register_start(chat_id)
+        return
+    st = _pending_register.pop(chat_id, None)
+    lang = _reg_lang(st or {})
+    if action == "rgc" or not st or st.get("step") != "confirm":
+        say(chat_id, "reg_cancelled", lang, REMOVE_KEYBOARD)
+        return
+    try:
+        registration.register_from_telegram(chat_id, st["name"], st["phone"], st["lang"], st["place"],
+                                            st.get("lat"), st.get("lng"))
+    except registration.RegistrationError:
+        _register_start(chat_id)          # explains: already registered / already waiting
+        return
+    say(chat_id, "reg_sent", lang, REMOVE_KEYBOARD)
+
+
 BOT_COMMANDS = [
     {"command": "tickets", "description": "My work orders (Accept / Reject)"},
     {"command": "morehelp", "description": "Need more linemen on my job"},
     {"command": "start", "description": "Link this phone to your lineman account"},
+    {"command": "register", "description": "Register as a new lineman"},
     {"command": "language", "description": "Change language (Odia / Hindi / English)"},
     {"command": "stop", "description": "Unlink this phone"},
 ]
@@ -534,6 +648,18 @@ def _handle_update(upd: dict) -> None:
     chat_id = msg["chat"]["id"]
     text = (msg.get("text") or "").strip()
     first_name = msg.get("from", {}).get("first_name", "")
+
+    if text.split(maxsplit=1)[:1] in (["/register"], ["/join"]):
+        _register_start(chat_id)
+        return
+    if chat_id in _pending_register and not text.startswith("/") and (text or msg.get("contact") or msg.get("location")):
+        _register_message(chat_id, msg, text)
+        return
+    if not text.startswith("/start"):
+        me = _lineman_by_chat(chat_id)
+        if me and db.lineman_status(me) != "active":    # registered, not approved yet: no work, no commands
+            say(chat_id, "reg_pending", messages.lang_of(me), REMOVE_KEYBOARD)
+            return
 
     if text.startswith("/start"):
         parts = text.split(maxsplit=1)
@@ -563,7 +689,8 @@ def _handle_update(upd: dict) -> None:
         if lm:
             say(chat_id, "send_photo", messages.lang_of(lm))
         else:
-            send_message(chat_id, "Namaskar! Please press Start (/start) to link your account.")
+            send_message(chat_id, "Namaskar! Please press Start (/start) to link your account.\n\n"
+                         + messages.reply("reg_hint", None), REGISTER_BUTTON)
 
 
 def _poll_loop() -> None:

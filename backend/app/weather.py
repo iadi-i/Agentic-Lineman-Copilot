@@ -415,7 +415,7 @@ def check(force: bool = True) -> dict:
                                        "gust_now": (real.get("real", real)).get("gust_now")}
         state["conditions"] = conditions
         alerts = _group(txs, conditions, bool(test))
-        linemen = db.query_all("SELECT * FROM linemen")
+        linemen = db.query_all(f"SELECT * FROM linemen WHERE {db.ACTIVE_LINEMAN}")
         txs_by_id = {t["id"]: t for t in txs}
         for a in alerts:
             _notify(a, txs_by_id, linemen)
