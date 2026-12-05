@@ -189,9 +189,9 @@ REPLIES = {
         "hi": "धन्यवाद! आपने {wo} स्वीकार किया। मरम्मत के बाद काम की फोटो यहाँ भेजें।",
         "or": "ଧନ୍ୟବାଦ! ଆପଣ {wo} ଗ୍ରହଣ କଲେ। ମରାମତି ପରେ କାମର ଫଟୋ ଏଠାରେ ପଠାନ୍ତୁ।"},
     "notice_normal": {
-        "en": "📋 TICKET {wo}: you have not accepted this work order yet. Tap ✅ Accept to take the job, or 📝 Give reason if you cannot go. Please answer within {mins} minutes.",
-        "hi": "📋 टिकट {wo}: आपने अभी तक यह वर्क ऑर्डर स्वीकार नहीं किया है। काम लेने के लिए ✅ Accept दबाएँ, या न जा सकें तो 📝 Give reason दबाएँ। कृपया {mins} मिनट में जवाब दें।",
-        "or": "📋 ଟିକେଟ୍ {wo}: ଆପଣ ଏପର୍ଯ୍ୟନ୍ତ ଏହି ୱର୍କ ଅର୍ଡର ଗ୍ରହଣ କରିନାହାଁନ୍ତି। କାମ ନେବାକୁ ✅ Accept ଦବାନ୍ତୁ, କିମ୍ବା ଯାଇ ନପାରିଲେ 📝 Give reason ଦବାନ୍ତୁ। ଦୟାକରି {mins} ମିନିଟ ଭିତରେ ଉତ୍ତର ଦିଅନ୍ତୁ।"},
+        "en": "📋 TICKET {wo}: you have not accepted this work order yet. Tap ✅ Accept to take the job, or ❌ Reject (and give the reason) if you cannot go. Please answer within {mins} minutes.",
+        "hi": "📋 टिकट {wo}: आपने अभी तक यह वर्क ऑर्डर स्वीकार नहीं किया है। काम लेने के लिए ✅ Accept दबाएँ, या न जा सकें तो ❌ Reject दबाएँ और कारण बताएँ। कृपया {mins} मिनट में जवाब दें।",
+        "or": "📋 ଟିକେଟ୍ {wo}: ଆପଣ ଏପର୍ଯ୍ୟନ୍ତ ଏହି ୱର୍କ ଅର୍ଡର ଗ୍ରହଣ କରିନାହାଁନ୍ତି। କାମ ନେବାକୁ ✅ Accept ଦବାନ୍ତୁ, କିମ୍ବା ଯାଇ ନପାରିଲେ ❌ Reject ଦବାଇ କାରଣ ଜଣାନ୍ତୁ। ଦୟାକରି {mins} ମିନିଟ ଭିତରେ ଉତ୍ତର ଦିଅନ୍ତୁ।"},
     "ask_reason": {
         "en": "Please type, in one message, why you cannot take {wo}. The supervisor will check it.",
         "hi": "कृपया एक संदेश में लिखें कि आप {wo} क्यों नहीं ले सकते। सुपरवाइज़र इसकी जाँच करेंगे।",

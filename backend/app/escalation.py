@@ -1,8 +1,9 @@
 """Response, penalty and re-assignment flow for work orders.
 
-    1. ALERT          The work order goes to the nearest lineman with an ✅ Accept button.
-    2. NORMAL TICKET  No answer within RESPONSE_TIMEOUT_SECONDS -> a ticket with two options:
-                      ✅ Accept, or 📝 Give reason (= decline). No answer again -> the supervisor
+    1. ALERT          The work order goes to the nearest lineman with ✅ Accept and ❌ Reject buttons
+                      (Reject asks him for a reason, which goes to the supervisor).
+    2. NORMAL TICKET  No answer within RESPONSE_TIMEOUT_SECONDS -> a ticket with the same two options:
+                      ✅ Accept, or ❌ Reject with a reason. No answer again -> the supervisor
                       gets it as "No response".
     3. SUPERVISOR     verifies the reason on the website:
                         reason accepted -> no penalty, the job goes to the next lineman
@@ -68,12 +69,10 @@ def _log(message: str, t: dict) -> None:
 def keyboard(ticket_id: int, level: int) -> dict:
     """Telegram inline buttons for the notice at `level` (0 alert, 1 normal ticket, 2 penalty ticket)."""
     accept = {"text": "✅ Accept", "callback_data": f"acc:{ticket_id}:{level}"}
-    if level == 0:
-        row = [accept]
-    elif level == 1:
-        row = [accept, {"text": "📝 Give reason", "callback_data": f"rsn:{ticket_id}:{level}"}]
-    else:
-        row = [accept, {"text": "❌ Reject", "callback_data": f"rej:{ticket_id}:{level}"}]
+    # Alert and normal ticket: Reject asks for a reason (sent to the supervisor).
+    # Penalty ticket: Reject is final and leads to the deduction.
+    action = "rsn" if level < 2 else "rej"
+    row = [accept, {"text": "❌ Reject", "callback_data": f"{action}:{ticket_id}:{level}"}]
     return {"inline_keyboard": [row]}
 
 
@@ -163,7 +162,7 @@ def accept(ticket_id: int, lineman_id: int | None = None, level: int | None = No
 
 def decline(ticket_id: int, reason: str = "", lineman_id: int | None = None, level: int | None = None,
             source: str = "telegram") -> dict:
-    """'Give reason' on an alert / normal ticket, or 'Reject' on a penalty ticket."""
+    """'Reject' with a reason on an alert / normal ticket, or 'Reject' on a penalty ticket."""
     reason = (reason or "").strip()[:500]
     with _lock:
         t = _ticket(ticket_id)

@@ -253,7 +253,7 @@ _pending_reason: dict[int, tuple[int, int, float]] = {}   # chat_id -> (ticket i
 
 
 def _handle_callback(cq: dict) -> None:
-    """Inline button tapped: ✅ Accept / 📝 Give reason / ❌ Reject on a work order notice."""
+    """Inline button tapped: ✅ Accept / ❌ Reject on a work order notice."""
     from . import escalation
     chat_id = (cq.get("message") or {}).get("chat", {}).get("id")
     msg_id = (cq.get("message") or {}).get("message_id")
@@ -341,7 +341,7 @@ def _handle_tickets(chat_id: int) -> None:
 
 
 BOT_COMMANDS = [
-    {"command": "tickets", "description": "My work orders (Accept / Give reason)"},
+    {"command": "tickets", "description": "My work orders (Accept / Reject)"},
     {"command": "start", "description": "Link this phone to your lineman account"},
     {"command": "language", "description": "Change language (Odia / Hindi / English)"},
     {"command": "stop", "description": "Unlink this phone"},
